@@ -1,8 +1,8 @@
 # Datos de prueba del catálogo
 
 Desde la raíz del proyecto, con PostgreSQL local y el esquema creado.
-En esta instalación, las tablas pertenecen a `postgres` y `matias` tiene
-permiso de lectura; la carga debe ejecutarse con el propietario:
+Si las tablas pertenecen a `postgres` y el usuario de la aplicación no tiene
+permisos de escritura, la carga se ejecuta con el propietario:
 
 ```bash
 sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d brinda_express < database/seed-pruebas.sql
@@ -79,3 +79,12 @@ WHERE c.nombre IN ('Espumantes', 'Temporada Demo')
    OR p.nombre IN ('Vino rosado 750 ml', 'Cerveza negra 473 ml', 'Cerveza IPA 473 ml')
 ORDER BY c.nombre, p.nombre;
 ```
+
+
+## Preparación del backend completo
+
+Con el acceso de desarrollo ya habilitado, desde `backend` usar `npm run db:setup` para aplicar las migraciones y, si falta catálogo, `npm run db:seed`. Las cantidades anteriores describen la semilla original; nuevas pruebas manuales pueden agregar productos.
+
+Para usuarios con contraseñas reales de práctica, ejecutar `npm run postman:prepare`. Crea cuatro cuentas nuevas y guarda las credenciales en `postman/Brinda-Express.local.json`, ignorado por Git. La cuenta antigua de demostración, con hash de contraseña ficticio, no sirve para iniciar sesión. No se modifica esa cuenta.
+
+La [colección de Postman](../postman/README.md) crea sus propios productos en cada corrida. Las pruebas automáticas usan `brinda_express_test` y esquemas temporales; no consumen el stock de estos datos de trabajo.

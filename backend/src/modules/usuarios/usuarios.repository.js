@@ -7,7 +7,7 @@ export async function findUserByEmail(email) {
         id_usuario,
         email
       FROM usuarios
-      WHERE LOWER(email) = LOWER($1)
+      WHERE LOWER(BTRIM(email)) = LOWER(BTRIM($1))
       LIMIT 1
     `,
     [email],

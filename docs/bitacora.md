@@ -22,3 +22,39 @@ El modelo inicial quedó preparado para su revisión con el tutor y posterior im
 ### Próximo paso
 
 Aplicar las devoluciones del tutor y comenzar la creación de la base de datos.
+
+
+## Backend del alcance inicial — 18 de octubre de 2026
+
+### Trabajo ejecutado
+
+- Registro de clientes, login/logout, sesiones con token opaco y permisos por rol; creación controlada de administradores por terminal.
+- Catálogo público con filtros, administración de productos/categorías y baja lógica; actualización de stock respetando reservas.
+- Carrito en memoria por sesión, cálculo de importes en centavos y checkout con clave de idempotencia.
+- Reservas de 30 minutos, aviso durante los últimos 5, liberación por vencimiento/cancelación/rechazo y descuento único al aprobar el pago simulado.
+- Pedido con precios, nombre, presentación, dirección y costo históricos; acceso restringido al propietario o administrador.
+- Entregas inmediatas/programadas, validación de mayoría de edad y avance controlado de preparación/envío/entrega.
+- Migración aplicada a la base local con respaldo previo; cuentas ficticias y entorno local de Postman preparado.
+- Colección Postman y guías de instalación, API y recorrido pedagógico.
+
+### Decisiones confirmadas o ajustadas
+
+- Matías pidió pasar de escribir él mientras se lo guía a completar el backend y repasarlo juntos después.
+- Envío fijo inicial **$1000 ARS**, modificable por `.env`; horarios 09–13, 13–17 y 17–21 aprobados. Los pedidos previos conservan su costo.
+- El registro público crea clientes; los administradores se crean por comando local. Las cuentas de práctica permiten probar ambos roles.
+- Se adoptaron tokens aleatorios con hash en PostgreSQL y revocación por logout. El carrito sigue fuera de la base.
+- La reserva consumida se llama `confirmada` en el esquema real; el pedido vencido conserva estado `vencido`, distinto de `cancelado`. La documentación anterior se actualizó para coincidir.
+- La prueba aislada se realiza en `brinda_express_test`, creada por Matías. Cada corrida genera y elimina su propio esquema temporal.
+
+### Verificación realizada
+
+- 7 pruebas unitarias y 17 de integración correctas.
+- 55 peticiones de la colección ejecutadas con Newman: 70 aserciones correctas.
+- Casos comprobados: última unidad con compradores simultáneos, checkout/pago repetidos, vencimiento, permisos, pedidos ajenos, edad, stock reservado, totales exactos y entrega.
+- ESLint correcto. Importar y recorrer la colección en la aplicación Postman queda como práctica manual conjunta; la verificación automática ya se ejecutó.
+
+### Git y tareas pendientes
+
+- Último commit local confirmado antes de esta implementación: `1bf4ece` (`feat(auth): rechazar fechas futuras y separar validaciones`).
+- La implementación del backend de esta entrada queda como cambios locales para revisión. No se creó ni se subió un commit nuevo de este trabajo.
+- Pendiente: repaso docente/alumno, práctica manual de Postman, revisión y commit de estos cambios, frontend de compra y panel administrador. Los pagos reales y el despliegue público no forman parte de esta entrega.

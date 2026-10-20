@@ -1,48 +1,17 @@
-import {
-  findActiveProducts,
-  findActiveProductById,
-} from './productos.repository.js'
+import { findActiveProducts, findActiveProductById } from './productos.repository.js'
+import { id, text, pagination } from '../../utils/validation.js'
+import { ensure } from '../../utils/errors.js'
 
 export async function listProducts(request, response) {
-  const categoria = request.query.categoria
-  let categoryId = null
-
-  if (categoria !== undefined) {
-    categoryId = Number(categoria)
-
-    if (
-      typeof categoria !== 'string' ||
-      !Number.isInteger(categoryId) ||
-      categoryId < 1 ||
-      categoryId > 2147483647
-    ) {
-      return response.status(400).json({
-        error: 'El ID de la categoría no es válido',
-      })
-    }
-  }
-
-  const products = await findActiveProducts(categoryId)
-
-  response.status(200).json({ data: products })
+  const query = request.query
+  const categoryId = query.categoria === undefined ? null : id(query.categoria)
+  const search = query.buscar === undefined ? null : text(query.buscar, 'La búsqueda', 150)
+  ensure(query.alcohol === undefined || ['true', 'false'].includes(query.alcohol), 400, 'alcohol debe ser true o false')
+  const alcohol = query.alcohol === undefined ? null : query.alcohol === 'true'
+  response.json({ data: await findActiveProducts({ categoryId, search, alcohol, ...pagination(query) }) })
 }
-
 export async function getProductById(request, response) {
-  const id = Number(request.params.id)
-
-  if (!Number.isInteger(id) || id < 1 || id > 2147483647) {
-    return response.status(400).json({
-      error: 'El ID del producto no es válido',
-    })
-  }
-
-  const product = await findActiveProductById(id)
-
-  if (product === null) {
-    return response.status(404).json({
-      error: 'Producto no encontrado',
-    })
-  }
-
-  return response.status(200).json({ data: product })
+  const product = await findActiveProductById(id(request.params.id))
+  ensure(product, 404, 'Producto no encontrado')
+  response.json({ data: product })
 }

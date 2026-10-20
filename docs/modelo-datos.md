@@ -3,9 +3,11 @@
 **Proyecto:** E-commerce full-stack de bebidas  
 **Tecnologías planificadas:** PostgreSQL, Node.js, Express y React  
 **Metodología:** Scrum  
-**Versión del modelo:** 1.0  
-**Fecha:** 23 de agosto de 2026  
-**Estado:** Modelo inicial aprobado
+**Versión del modelo:** 1.1
+
+**Fecha:** 18 de octubre de 2026
+
+**Estado:** Implementado en el backend del alcance inicial
 
 ## 1. Objetivo
 
@@ -46,7 +48,7 @@ Definir el modelo de datos inicial de Brinda Express, un e-commerce de bebidas c
 8. El checkout reservará las unidades solicitadas durante 30 minutos.
 9. No se podrá reservar ni comprar una cantidad superior al stock disponible.
 10. Un pago simulado aprobado confirmará el pedido y descontará definitivamente el stock.
-11. Un pago rechazado o una reserva vencida cancelará el pedido y liberará las unidades.
+11. Un pago rechazado deja el pedido `cancelado`; una reserva vencida lo deja `vencido`. Ambos liberan las unidades.
 12. Cada pedido tendrá un solo intento de pago en esta versión.
 13. La fecha de nacimiento será obligatoria durante el registro.
 14. Para comprar productos alcohólicos, el cliente deberá ser mayor de 18 años y confirmarlo durante el checkout.
@@ -62,6 +64,7 @@ Definir el modelo de datos inicial de Brinda Express, un e-commerce de bebidas c
 |---|---|
 | `roles` | Definir los permisos de Cliente y Administrador. |
 | `usuarios` | Guardar las personas registradas, sus credenciales protegidas y su rol. |
+| `sesiones` | Guardar el hash del token y el vencimiento de cada sesión. |
 | `categorias` | Organizar el catálogo de bebidas. |
 | `productos` | Representar cada bebida y presentación disponible para la venta. |
 | `pedidos` | Representar cada proceso de compra iniciado por un cliente. |
@@ -95,6 +98,17 @@ Definir el modelo de datos inicial de Brinda Express, un e-commerce de bebidas c
 | `activo` | — | Sí | Indica si la cuenta se encuentra habilitada. |
 | `creado_en` | — | Sí | Fecha y hora de creación de la cuenta. |
 
+### `sesiones`
+
+| Atributo | Clave | Requerido | Descripción |
+|---|---|---:|---|
+| `token_hash` | PK | Sí | SHA-256 del token aleatorio de acceso; no guarda el token original. |
+| `id_usuario` | FK | Sí | Cuenta a la que pertenece. |
+| `creado_en` | — | Sí | Inicio de sesión. |
+| `vence_en` | — | Sí | Vencimiento absoluto; 8 horas por defecto. |
+
+El carrito vive en memoria, asociado a esta sesión, y no tiene tabla. `telefono` es obligatorio en el registro de la API; el esquema admite nulos para conservar datos anteriores.
+
 ### `categorias`
 
 | Atributo | Clave | Requerido | Descripción |
@@ -112,7 +126,7 @@ Definir el modelo de datos inicial de Brinda Express, un e-commerce de bebidas c
 | `id_producto` | PK | Sí | Identificador interno del producto. |
 | `id_categoria` | FK | Sí | Categoría a la que pertenece. |
 | `nombre` | — | Sí | Nombre comercial. |
-| `marca` | — | Sí | Marca del producto. |
+| `marca` | — | No | Marca del producto. |
 | `presentacion_ml` | — | Sí | Contenido del envase expresado en mililitros. |
 | `descripcion` | — | No | Información adicional. |
 | `precio` | — | Sí | Precio vigente. |
@@ -134,8 +148,11 @@ Definir el modelo de datos inicial de Brinda Express, un e-commerce de bebidas c
 | `estado` | — | Sí | Estado actual del pedido. |
 | `subtotal` | — | Sí | Suma de los productos. |
 | `total` | — | Sí | Importe final, incluido el costo de entrega. |
+| `vence_en` | — | En checkout | Plazo absoluto del pedido; 30 minutos. |
+| `idempotency_key` | UK con usuario | En checkout | Identifica reintentos de la misma compra. |
+| `confirma_mayoria_edad` | — | Sí | Confirmación explícita del comprador; false por defecto. |
 
-Estados iniciales: `pendiente_pago`, `confirmado`, `en_preparacion`, `enviado`, `entregado` y `cancelado`.
+Estados: `pendiente_pago`, `confirmado`, `en_preparacion`, `enviado`, `entregado`, `cancelado` y `vencido`.
 
 ### `detalles_pedido`
 
@@ -146,6 +163,8 @@ Estados iniciales: `pendiente_pago`, `confirmado`, `en_preparacion`, `enviado`, 
 | `id_producto` | FK | Sí | Producto comprado. |
 | `cantidad` | — | Sí | Unidades solicitadas. |
 | `precio_unitario` | — | Sí | Precio del producto al momento de comprar. |
+| `producto_nombre` | — | Sí | Copia del nombre al comprar; no cambia al editar el catálogo. |
+| `presentacion_ml` | — | Sí | Copia de la presentación comprada. |
 | `subtotal` | — | Sí | Cantidad multiplicada por el precio unitario. |
 
 ### `reservas_stock`
@@ -160,7 +179,7 @@ Estados iniciales: `pendiente_pago`, `confirmado`, `en_preparacion`, `enviado`, 
 | `vence_en` | — | Sí | Momento exacto en que finalizan los 30 minutos. |
 | `creado_en` | — | Sí | Fecha y hora de creación. |
 
-Estados iniciales: `activa`, `consumida`, `liberada` y `vencida`.
+Estados: `activa`, `confirmada`, `liberada` y `vencida`.
 
 ### `pagos`
 
@@ -200,6 +219,7 @@ Estados iniciales: `pendiente`, `aprobado` y `rechazado`.
 |---|---:|
 | `roles` → `usuarios` | 1:N |
 | `usuarios` → `pedidos` | 1:N |
+| `usuarios` → `sesiones` | 1:N |
 | `categorias` → `productos` | 1:N |
 | `pedidos` → `detalles_pedido` | 1:N |
 | `productos` → `detalles_pedido` | 1:N |
@@ -216,6 +236,7 @@ La relación muchos a muchos entre pedidos y productos se resuelve mediante `det
 erDiagram
     ROLES ||--o{ USUARIOS : asigna
     USUARIOS ||--o{ PEDIDOS : realiza
+    USUARIOS ||--o{ SESIONES : inicia
     CATEGORIAS ||--o{ PRODUCTOS : clasifica
     PEDIDOS ||--|{ DETALLES_PEDIDO : contiene
     PRODUCTOS ||--o{ DETALLES_PEDIDO : aparece_en
@@ -225,13 +246,13 @@ erDiagram
     PEDIDOS ||--o| ENTREGAS : programa
 
     ROLES {
-        bigint id_rol PK
+        integer id_rol PK
         varchar nombre UK
         varchar descripcion
     }
     USUARIOS {
-        bigint id_usuario PK
-        bigint id_rol FK
+        integer id_usuario PK
+        integer id_rol FK
         varchar nombre
         varchar apellido
         varchar email UK
@@ -241,16 +262,22 @@ erDiagram
         boolean activo
         timestamp creado_en
     }
+    SESIONES {
+        char token_hash PK
+        integer id_usuario FK
+        timestamp creado_en
+        timestamp vence_en
+    }
     CATEGORIAS {
-        bigint id_categoria PK
+        integer id_categoria PK
         varchar nombre UK
         varchar descripcion
         boolean activo
         timestamp creado_en
     }
     PRODUCTOS {
-        bigint id_producto PK
-        bigint id_categoria FK
+        integer id_producto PK
+        integer id_categoria FK
         varchar nombre
         varchar marca
         integer presentacion_ml
@@ -265,33 +292,38 @@ erDiagram
         timestamp actualizado_en
     }
     PEDIDOS {
-        bigint id_pedido PK
-        bigint id_usuario FK
+        integer id_pedido PK
+        integer id_usuario FK
         timestamp fecha
         varchar estado
         numeric subtotal
         numeric total
+        timestamp vence_en
+        varchar idempotency_key
+        boolean confirma_mayoria_edad
     }
     DETALLES_PEDIDO {
-        bigint id_detalle PK
-        bigint id_pedido FK
-        bigint id_producto FK
+        integer id_detalle PK
+        integer id_pedido FK
+        integer id_producto FK
         integer cantidad
         numeric precio_unitario
+        varchar producto_nombre
+        integer presentacion_ml
         numeric subtotal
     }
     RESERVAS_STOCK {
-        bigint id_reserva PK
-        bigint id_pedido FK
-        bigint id_producto FK
+        integer id_reserva PK
+        integer id_pedido FK
+        integer id_producto FK
         integer cantidad
         varchar estado
         timestamp vence_en
         timestamp creado_en
     }
     PAGOS {
-        bigint id_pago PK
-        bigint id_pedido FK
+        integer id_pago PK
+        integer id_pedido FK
         timestamp fecha
         varchar metodo
         varchar estado
@@ -299,8 +331,8 @@ erDiagram
         varchar referencia_simulada
     }
     ENTREGAS {
-        bigint id_entrega PK
-        bigint id_pedido FK
+        integer id_entrega PK
+        integer id_pedido FK
         varchar tipo
         varchar estado
         varchar calle
@@ -338,6 +370,12 @@ erDiagram
 - Reseñas de productos.
 - Integraciones externas de facturación.
 
-## 10. Conclusión
+## 10. Esquema físico y migraciones
 
-El modelo inicial cubre los requisitos funcionales definidos para Brinda Express y mantiene separadas las responsabilidades de catálogo, usuarios, ventas, stock, pagos y entregas. Está preparado para convertirse en un esquema físico de PostgreSQL durante el siguiente sprint, sujeto a los ajustes que pueda solicitar el tutor.
+`database/schema.sql` conserva la base inicial. `database/migrations/001_backend.sql` agrega sesiones, unicidad de correo sin diferencias por mayúsculas/espacios, estados de preparación y entrega, vencimiento e idempotencia del pedido, y nombre/presentación históricos de sus detalles. `schema_migrations` registra las migraciones aplicadas; es una tabla técnica.
+
+La instalación completa se hace con `npm run db:setup` desde `backend`: esquema base y migraciones. Los IDs reales son INTEGER; los importes NUMERIC(12,2); fechas de eventos TIMESTAMPTZ; nacimiento y entrega programada DATE. La marca del producto es opcional, consistente con el catálogo de pruebas.
+
+El costo de envío inicial es $1000 y las franjas son 09–13, 13–17 y 17–21. Se configuran por entorno, mientras que cada entrega conserva el costo que tuvo al crear el pedido. El stock físico descuenta solo al aprobar el pago; la disponibilidad resta las reservas activas que no vencieron.
+
+Las rutas y reglas ejecutables están documentadas en [la guía de API](backend-api.md).

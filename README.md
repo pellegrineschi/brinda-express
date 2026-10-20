@@ -8,7 +8,7 @@ La plataforma permitirá consultar productos disponibles, administrar el catálo
 
 Desarrollar una aplicación web full-stack que permita aplicar conocimientos de diseño de bases de datos, PostgreSQL, creación de APIs con Node.js y Express, desarrollo de interfaces con React, autenticación, reglas de negocio, documentación y control de versiones.
 
-## Funcionalidades planificadas
+## Funcionalidades del proyecto
 
 ### Cliente
 
@@ -72,14 +72,18 @@ El seguimiento de las tareas se realiza mediante un tablero Kanban en Trello.
 
 - [Modelo de datos](docs/modelo-datos.md)
 - [Bitácora de desarrollo](docs/bitacora.md)
+- [Backend: instalación, configuración y API](docs/backend-api.md)
+- [Pruebas con Postman](postman/README.md)
+- [Recorrido del backend para aprender](docs/recorrido-backend.md)
 
-## Estructura planificada
+## Organización
 
 ```text
 brinda-express/
 ├── database/
 ├── backend/
-├── frontend/
+├── src/           # Frontend inicial (React)
+├── postman/
 ├── docs/
 │   ├── bitacora.md
 │   └── modelo-datos.md
@@ -90,27 +94,43 @@ La aplicación React creada inicialmente será reorganizada dentro de `frontend`
 
 ## Estado del proyecto
 
-Primer sprint en desarrollo. Se definieron el alcance, las reglas de negocio, las entidades, los atributos, las claves y las relaciones del modelo inicial de la base de datos.
+El backend del alcance inicial está implementado: registro/login y roles, catálogo administrable, carrito de sesión, checkout con reserva de stock por 30 minutos, pago simulado, pedidos y entregas inmediatas o programadas. Incluye validación de mayoría de edad y pruebas de concurrencia, vencimientos e idempotencia.
 
-El siguiente paso será implementar el esquema en PostgreSQL y comenzar el backend con Node.js y Express.
+Envío inicial: **$1000 ARS**, configurable. Franjas: **09–13, 13–17 y 17–21**, con zona horaria de Argentina.
 
-## Ejecución local actual
+El frontend todavía es la aplicación inicial con consulta de productos. Quedan la interfaz de compra, el panel administrador y su conexión con estas rutas. El siguiente paso de aprendizaje es repasar el backend y recorrer Postman juntos.
 
-En esta etapa, el proyecto ejecutable corresponde a la aplicación inicial de React.
+## Ejecución local
 
-Instalar las dependencias:
+Con PostgreSQL configurado y desde `backend`:
+
+```bash
+npm ci
+cp -n .env.example .env
+npm run db:setup
+npm start
+```
+
+API: `http://127.0.0.1:3000/api`. Consultar la [guía del backend](docs/backend-api.md) para crear la base en una instalación nueva, cargar catálogo y crear administradores. Para Postman, importar la colección y el entorno local indicados en [su guía](postman/README.md).
+
+Pruebas (desde `backend`, con la base separada `brinda_express_test`):
+
+```bash
+npm test
+npm run test:integration
+npm run test:postman
+```
+
+El último comando requiere Newman disponible. Verificación realizada: 7 pruebas unitarias, 17 de integración y 55 peticiones de Postman con 70 aserciones. Las pruebas de escritura usan un esquema temporal, no la base de trabajo.
+
+Para ejecutar el frontend inicial, desde la raíz:
 
 ```bash
 npm install
-```
-
-Iniciar el servidor de desarrollo:
-
-```bash
 npm run dev
 ```
 
-Luego, abrir en el navegador la dirección indicada por Vite.
+La revisión estática se ejecuta desde la raíz con `npm run lint`.
 
 ## Autor
 
