@@ -75,6 +75,7 @@ El seguimiento de las tareas se realiza mediante un tablero Kanban en Trello.
 - [Backend: instalación, configuración y API](docs/backend-api.md)
 - [Pruebas con Postman](postman/README.md)
 - [Recorrido del backend para aprender](docs/recorrido-backend.md)
+- [Frontend: catálogo, organización y pruebas](docs/frontend.md)
 
 ## Organización
 
@@ -104,7 +105,7 @@ El backend del alcance inicial está implementado: registro/login y roles, catá
 
 Envío inicial: **$1000 ARS**, configurable. Franjas: **09–13, 13–17 y 17–21**, con zona horaria de Argentina.
 
-El frontend ya está organizado en su carpeta y conserva la consulta inicial de productos. El siguiente paso es construir el catálogo visual; después, registro/login, carrito, compra, pedidos y panel administrador. El repaso guiado del backend y el recorrido manual de Postman se aplazaron por decisión de Matías.
+El frontend ya tiene un catálogo adaptable a computadora y celular: tarjetas con precio y disponibilidad, búsqueda por nombre/marca, filtros por categoría y alcohol, paginación y detalle actualizado. Incluye estados de carga, errores con reintento y reemplazo de imágenes faltantes. El siguiente paso es registro/login; después, carrito, compra, pedidos y panel administrador. El repaso guiado del backend y el recorrido manual de Postman siguen aplazados por decisión de Matías.
 
 ## Ejecución local
 

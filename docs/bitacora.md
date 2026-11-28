@@ -106,3 +106,36 @@ Los casos específicos del catálogo y la revisión de restricciones SQL que est
 ### Próximo paso
 
 Construir el catálogo visual con los datos reales. El repaso guiado del backend y la práctica manual conjunta en Postman continúan aplazados. Esta reorganización queda como cambios locales pendientes de commit.
+
+
+## Catálogo visual del frontend — 28 de noviembre de 2026
+
+### Trabajo realizado
+
+- La reorganización previa del frontend quedó publicada en GitHub con el commit `be206d7`.
+- Reemplazada la lista inicial por un catálogo con diseño verde y tonos claros, adaptable a escritorio y celular.
+- Agregadas tarjetas con precio en ARS, marca, presentación, categoría, alcohol y disponibilidad real descontando reservas.
+- Conectadas la búsqueda por nombre/marca, las categorías y el filtro de alcohol a la API existente.
+- Agregada paginación de 12 productos con consulta de uno extra para detectar la página siguiente; no se limita el catálogo a los 50 productos predeterminados del backend.
+- Agregado detalle con una consulta actualizada al abrir, cierre con Escape/botón/fondo y restitución del foco.
+- Contemplados carga, lista vacía, productos agotados, errores, reintentos y respuestas antiguas al cambiar de filtro.
+- Agregadas ilustraciones genéricas identificadas para productos sin foto o con imagen fallida.
+- Separados componentes, consultas, hook de carga y formatos para facilitar el repaso posterior. Actualizados idioma, título, favicon y documentación.
+
+### Decisiones de esta etapa
+
+- La búsqueda se envía con Buscar o Enter; las categorías y el selector de alcohol se aplican al elegirlos.
+- El detalle usa una ventana de diálogo nativa. La disponibilidad usa `stock_disponible`, no el stock físico.
+- Se mantuvieron las dependencias del proyecto y las rutas del backend. Los botones de compra y sesión se implementarán en sus respectivas etapas.
+
+### Verificación
+
+- Compilación del frontend y revisión ESLint correctas.
+- 17 escenarios ejecutados en Chrome: catálogo real, filtros, búsquedas, paginación, detalle, teclado, stock cero, imágenes, errores y recuperación, cancelación de respuestas antiguas y adaptación a 320/390/768/1440 píxeles.
+- Navegados los 24 productos reales y un catálogo simulado de 77 productos. Casos ampliados y fallos simulados en el navegador, sin escrituras en la base de trabajo.
+- Inspeccionadas capturas de escritorio, celular y detalle. La matriz y el recorrido manual están en `docs/frontend.md`.
+- Herramientas de navegador y formato instaladas temporalmente fuera del repositorio; no se agregaron dependencias ni una suite permanente al proyecto.
+
+### Estado y próximo paso
+
+Catálogo visual implementado; cambios locales pendientes de revisión, commit y push. Continúa registro e inicio de sesión en la interfaz. Carrito, compra, pedidos y administración siguen pendientes. El repaso del backend y Postman continúa aplazado.
