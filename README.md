@@ -82,15 +82,21 @@ El seguimiento de las tareas se realiza mediante un tablero Kanban en Trello.
 brinda-express/
 ├── database/
 ├── backend/
-├── src/           # Frontend inicial (React)
+├── frontend/      # Interfaz web (React + Vite)
+│   ├── src/       # Componentes, estilos e imágenes
+│   ├── public/    # Archivos públicos
+│   ├── index.html
+│   └── vite.config.js
 ├── postman/
 ├── docs/
 │   ├── bitacora.md
 │   └── modelo-datos.md
+├── package.json   # Comandos y dependencias del frontend y ESLint
+├── eslint.config.js
 └── README.md
 ```
 
-La aplicación React creada inicialmente será reorganizada dentro de `frontend` cuando comience esa etapa del proyecto.
+El código de React y la configuración de Vite están en `frontend`. El `package.json`, su archivo de bloqueo y ESLint se mantienen en la raíz: desde allí se instalan las dependencias y se ejecutan los comandos del frontend. El backend conserva su propio `package.json` dentro de `backend`.
 
 ## Estado del proyecto
 
@@ -98,7 +104,7 @@ El backend del alcance inicial está implementado: registro/login y roles, catá
 
 Envío inicial: **$1000 ARS**, configurable. Franjas: **09–13, 13–17 y 17–21**, con zona horaria de Argentina.
 
-El frontend todavía es la aplicación inicial con consulta de productos. Quedan la interfaz de compra, el panel administrador y su conexión con estas rutas. El siguiente paso de aprendizaje es repasar el backend y recorrer Postman juntos.
+El frontend ya está organizado en su carpeta y conserva la consulta inicial de productos. El siguiente paso es construir el catálogo visual; después, registro/login, carrito, compra, pedidos y panel administrador. El repaso guiado del backend y el recorrido manual de Postman se aplazaron por decisión de Matías.
 
 ## Ejecución local
 
@@ -123,14 +129,23 @@ npm run test:postman
 
 El último comando requiere Newman disponible. Verificación realizada: 7 pruebas unitarias, 212 de integración y 55 peticiones de Postman con 70 aserciones. Las pruebas de escritura usan un esquema temporal, no la base de trabajo.
 
-Para ejecutar el frontend inicial, desde la raíz:
+Para ejecutar el frontend, mantener el backend encendido en una terminal y abrir otra en la raíz del proyecto:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-La revisión estática se ejecuta desde la raíz con `npm run lint`.
+Abrir la dirección que muestra Vite (habitualmente `http://localhost:5173`). El navegador consulta `/api` y Vite reenvía esas peticiones al backend en `http://localhost:3000`. Si el backend está apagado, la página puede abrirse, pero no podrá cargar los productos.
+
+Los comandos del frontend se ejecutan desde la raíz, sin entrar en `frontend`:
+
+- `npm run dev`: inicia el servidor de desarrollo.
+- `npm run build`: genera la versión compilada en `frontend/dist`.
+- `npm run preview`: permite revisar esa compilación localmente después del build.
+- `npm run lint`: revisa el código del frontend y del backend.
+
+`frontend/dist` es una carpeta generada e ignorada por Git. La configuración del servidor para publicar la web se definirá en la etapa de despliegue.
 
 ## Autor
 

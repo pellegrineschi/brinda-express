@@ -82,3 +82,27 @@ Aplicar las devoluciones del tutor y comenzar la creación de la base de datos.
 ### Estado de este avance
 
 Los casos específicos del catálogo y la revisión de restricciones SQL que estaban pendientes quedaron cubiertos. Esta ampliación de pruebas y documentación se consolida en un commit local de cierre. Su publicación en GitHub queda pendiente. Continúan pendientes el repaso manual aplazado, la interfaz de compra y el panel administrador; los pagos siguen siendo simulados.
+
+
+## Organización inicial del frontend — 28 de noviembre de 2026
+
+### Trabajo realizado
+
+- Confirmada la publicación de `536f75e` en GitHub antes de iniciar esta etapa; la rama local estaba sincronizada y limpia.
+- Movidos `src`, `public`, `index.html` y `vite.config.js` a `frontend`.
+- Conservados `package.json`, el archivo de bloqueo y ESLint en la raíz, sin agregar ni actualizar dependencias.
+- Ajustados los comandos de desarrollo, compilación y vista previa para usar `frontend` como raíz de Vite.
+- Ajustado ESLint para revisar la nueva ubicación de React y la configuración de Vite, e ignorar las carpetas de compilación.
+- Actualizado el README con la estructura y los comandos. La consulta de productos y el reenvío de `/api` al backend mantienen su funcionamiento.
+
+### Verificación realizada
+
+- `npm run build`: compilación correcta en `frontend/dist`.
+- `npm run lint` y `git diff --check`: correctos.
+- `npm run dev`: comprobados el HTML, los módulos React, el favicon y el reenvío de `/api` al backend.
+- `npm run preview`: comprobados el HTML, los archivos JavaScript/CSS compilados, el favicon y la consulta del catálogo.
+- La consulta del catálogo devolvió 24 productos. Se usó una instancia temporal de la API con consultas GET, sin ejecutar semillas, migraciones ni limpieza periódica. Los servidores temporales se cerraron al terminar.
+
+### Próximo paso
+
+Construir el catálogo visual con los datos reales. El repaso guiado del backend y la práctica manual conjunta en Postman continúan aplazados. Esta reorganización queda como cambios locales pendientes de commit.
