@@ -58,3 +58,27 @@ Aplicar las devoluciones del tutor y comenzar la creación de la base de datos.
 - Último commit local confirmado antes de esta implementación: `1bf4ece` (`feat(auth): rechazar fechas futuras y separar validaciones`).
 - La implementación del backend de esta entrada queda como cambios locales para revisión. No se creó ni se subió un commit nuevo de este trabajo.
 - Pendiente: repaso docente/alumno, práctica manual de Postman, revisión y commit de estos cambios, frontend de compra y panel administrador. Los pagos reales y el despliegue público no forman parte de esta entrega.
+
+
+## Cierre de pruebas pendientes — 28 de noviembre de 2026
+
+### Trabajo realizado
+
+- Publicados en GitHub los commits `1bf4ece` y `18ca676`; `main` quedó sincronizada antes de comenzar esta ampliación.
+- Matías decidió dejar el repaso guiado y el recorrido manual de Postman para más adelante y avanzar con los casos de pruebas pendientes.
+- Agregados 23 casos automáticos del catálogo: categorías, filtros, detalle, inactividad, listas vacías y productos agotados.
+- Agregados 172 casos de restricciones SQL: claves, campos obligatorios, relaciones, unicidad, CHECK, valores límite válidos, estados, importes generados, conservación del historial, cascada de sesiones y rollback.
+- Las pruebas SQL distinguen los IDs generados automáticamente de la unicidad de sus claves y aíslan las relaciones para verificar el rechazo correcto.
+- Actualizados README y guía API con el alcance y la matriz de cobertura. El esquema y la lógica de negocio no necesitaron cambios.
+
+### Resultados verificados
+
+- `npm test`: 7 pruebas correctas.
+- `npm run test:integration`: 212 pruebas correctas (17 anteriores + 23 catálogo + 172 SQL), sin fallos ni omisiones.
+- `npm run test:postman`: 55 peticiones y 70 aserciones correctas.
+- `npm run lint`: correcto.
+- Las escrituras de prueba se realizaron en esquemas temporales de `brinda_express_test`, eliminados por el ejecutor al finalizar.
+
+### Estado de este avance
+
+Los casos específicos del catálogo y la revisión de restricciones SQL que estaban pendientes quedaron cubiertos. Esta ampliación de pruebas y documentación se consolida en un commit local de cierre. Su publicación en GitHub queda pendiente. Continúan pendientes el repaso manual aplazado, la interfaz de compra y el panel administrador; los pagos siguen siendo simulados.

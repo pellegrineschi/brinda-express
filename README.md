@@ -121,7 +121,7 @@ npm run test:integration
 npm run test:postman
 ```
 
-El último comando requiere Newman disponible. Verificación realizada: 7 pruebas unitarias, 17 de integración y 55 peticiones de Postman con 70 aserciones. Las pruebas de escritura usan un esquema temporal, no la base de trabajo.
+El último comando requiere Newman disponible. Verificación realizada: 7 pruebas unitarias, 212 de integración y 55 peticiones de Postman con 70 aserciones. Las pruebas de escritura usan un esquema temporal, no la base de trabajo.
 
 Para ejecutar el frontend inicial, desde la raíz:
 

@@ -379,3 +379,10 @@ La instalación completa se hace con `npm run db:setup` desde `backend`: esquema
 El costo de envío inicial es $1000 y las franjas son 09–13, 13–17 y 17–21. Se configuran por entorno, mientras que cada entrega conserva el costo que tuvo al crear el pedido. El stock físico descuenta solo al aprobar el pago; la disponibilidad resta las reservas activas que no vencieron.
 
 Las rutas y reglas ejecutables están documentadas en [la guía de API](backend-api.md).
+
+
+### Verificación de integridad — 28/11/2026
+
+La suite `backend/test/restricciones.integration.test.js` verifica 172 casos directamente contra PostgreSQL, incluyendo claves primarias/foráneas, NOT NULL, unicidad, CHECK, datos válidos en los límites, estados, borrados con referencias, cascada de sesiones y rollback. Se ejecuta sobre un esquema temporal preparado desde cero en `brinda_express_test`.
+
+La [matriz de cobertura de la API](backend-api.md#cobertura-ampliada-del-catálogo-y-postgresql--28112026) distingue las restricciones de SQL de las reglas adicionales de la aplicación. No se cambiaron las tablas ni las restricciones para esta ampliación de pruebas.

@@ -218,6 +218,34 @@ npm run test:postman
 
 `test:postman` hace lo mismo y ejecuta la colección mediante **Newman** (disponible en esta computadora; en otra instalación, instalar su CLI antes de usar este comando). El entorno y el informe temporal contienen credenciales/tokens: se crean dentro de un directorio privado y se eliminan al finalizar.
 
-Validación realizada: 7 pruebas unitarias, 17 de integración y la colección de 55 peticiones con 70 aserciones. Incluye concurrencia por última unidad, checkout y pagos repetidos, vencimiento, roles, propiedad de pedidos, mayoría de edad, precios históricos y estados de entrega. `npm run lint` se ejecuta desde la raíz.
+Validación realizada: 7 pruebas unitarias, 212 de integración y la colección de 55 peticiones con 70 aserciones. Incluye concurrencia por última unidad, checkout y pagos repetidos, vencimiento, roles, propiedad de pedidos, mayoría de edad, precios históricos y estados de entrega. `npm run lint` se ejecuta desde la raíz.
+
+### Cobertura ampliada del catálogo y PostgreSQL — 28/11/2026
+
+Las 212 pruebas de integración se componen de las 17 anteriores, **23 casos nuevos de catálogo** y **172 casos SQL**. Las pruebas nuevas están en `backend/test/catalogo.integration.test.js` y `backend/test/restricciones.integration.test.js`. Se ejecutan con el mismo `npm run test:integration`; no requieren dependencias adicionales.
+
+Catálogo: categorías activas/inactivas/vacías; filtro válido, vacío, repetido o inválido; búsquedas sin coincidencias; detalle inexistente o con ID inválido; productos ocultos y bebidas agotadas que deben seguir visibles con disponibilidad cero. Se comprueban códigos HTTP y el contenido de las respuestas.
+
+La matriz SQL inserta datos válidos y luego intenta romper una regla por vez, verificando el código de error y, cuando corresponde, la columna o restricción responsable:
+
+| Protección | Casos comprobados |
+|---|---|
+| Claves primarias | Rechazo de duplicados en las once tablas del esquema completo. |
+| IDs automáticos | Las nueve tablas con IDENTITY no admiten reasignar el ID mediante UPDATE. |
+| Campos obligatorios | 68 columnas NOT NULL, incluidas las incorporadas por migración. |
+| Relaciones | Diez claves foráneas simples y la relación compuesta reserva → detalle; no se aceptan referencias inexistentes ni una reserva ajena al detalle. |
+| Valores únicos | Roles/categorías, correo exacto y normalizado, producto por pedido, un pago/entrega por pedido, referencia de pago e idempotencia por cliente. Distintos clientes sí pueden usar la misma clave de checkout. |
+| Productos e importes | Presentación y precios positivos, stock no negativo, coherencia alcohol/porcentaje, subtotal no negativo y total no inferior al subtotal. |
+| Detalles y reservas | Cantidades/precios positivos y vencimiento posterior a creación. Subtotal generado: cálculo exacto y rechazo de edición manual. |
+| Pagos y entregas | Método simulado, estados permitidos, monto positivo, costo no negativo y fecha/franja coherentes con la modalidad. |
+| Límites válidos | Stock/costo cero, mínimos positivos, porcentaje 100, total igual al subtotal, todos los estados admitidos y datos opcionales nulos. |
+| Conservación del historial | Rechazo del borrado de roles, usuarios, categorías, productos, pedidos y detalles con referencias. Borrar una cuenta sin compras elimina sus sesiones por cascada sin afectar otras. |
+| Atomicidad | Un rollback deshace la modificación previa de stock cuando falla una operación relacionada. |
+
+El esquema vacío, la repetición de migraciones y la semilla se verifican en el ejecutor. Los casos SQL usan una transacción y un SAVEPOINT por prueba: se vuelve al estado inicial tanto después de una aceptación como de un rechazo. Al terminar, se deshace la transacción y el ejecutor elimina únicamente su esquema temporal. No se modifica `brinda_express`.
+
+**Alcance de las reglas:** PostgreSQL controla integridad y valores admitidos; la API controla además edad, confirmación para alcohol, teléfono obligatorio al registrarse, fechas futuras de entrega, franjas configuradas, cantidades disponibles y transiciones entre estados. Que SQL admita un estado no permite saltarse el orden de entrega a través de la API. La nulabilidad histórica de teléfono y claves/plazos de pedidos se conserva. Esta ampliación no requirió modificar el esquema ni las reglas de negocio.
+
+Para probar por separado las claves de las columnas IDENTITY se usa INSERT con `OVERRIDING SYSTEM VALUE` solamente en los datos temporales de prueba; un UPDATE de ID fallaría antes por ser un valor generado. Referencia: [columnas de identidad de PostgreSQL](https://www.postgresql.org/docs/current/ddl-identity-columns.html).
 
 Quedan fuera de esta entrega: interfaz completa de cliente/administrador, pagos reales, email de recuperación/verificación, GPS, reembolsos y despliegue público. Esta versión usa una sola instancia, carrito y limitador en memoria; para varias instancias hay que compartir ese estado. El cierre manual de una ventana de Postman no envía logout: el token vence o se revoca por la API.
