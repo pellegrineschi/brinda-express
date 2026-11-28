@@ -171,3 +171,37 @@ Catálogo visual implementado; cambios locales pendientes de revisión, commit y
 ### Estado y próximo paso
 
 Registro, ingreso y cierre implementados en la interfaz; cambios locales pendientes de commit y push. Sigue el carrito, luego compra, pedidos y panel administrador. El repaso del backend y Postman continúa aplazado.
+
+
+## Carrito del cliente en la web — 28 de noviembre de 2026
+
+### Trabajo realizado
+
+- Confirmada la publicación previa del registro y sesión con el commit `5133420`.
+- Agregados botones de compra en catálogo/detalle, contador de unidades y panel lateral de carrito.
+- Conectadas las rutas existentes para consultar, fijar cantidades, quitar un producto y vaciar el carrito; vaciado con confirmación.
+- Mostrados precio por unidad, importes por renglón, subtotal, envío y total calculados por el backend.
+- Agregadas validaciones de cantidades, límites de stock, errores recuperables y avisos de productos que ya no están disponibles.
+- Separado el carrito por credencial y descartadas respuestas anteriores al cambiar de sesión; contemplados vencimiento y cambios de rol.
+- Corregidos el foco del teclado durante cambios de cantidad y el restablecimiento del campo cuando llega la cantidad confirmada.
+- Agregados componentes, servicio, hook, utilidades, pruebas y guía de repaso. No cambiaron las reglas del backend ni las dependencias.
+
+### Decisiones
+
+- El invitado debe ingresar y luego agregar; los administradores no tienen acciones de compra.
+- Se procesa un cambio por vez. Una respuesta perdida exige leer el carrito antes de permitir otro cambio; no se repiten escrituras automáticamente.
+- El carrito sigue en memoria del servidor y asociado a la sesión. No se guarda en la base ni se agrega almacenamiento de carrito en el navegador.
+- Agregar productos no reserva stock. El checkout, la entrega y el pago simulado se conectarán en la próxima etapa.
+
+### Verificación
+
+- 51 pruebas unitarias del frontend correctas: 28 de autenticación y 23 de carrito.
+- 17 escenarios nuevos de carrito en Chrome correctos, incluyendo cálculos con centavos, cantidades, límites 999/50, stock/precios, vaciado, doble clic, respuesta perdida, sesiones, roles y celular.
+- Volvieron a pasar los 17 escenarios de autenticación y los 17 del catálogo.
+- Todas las escrituras fueron en esquemas temporales de `brinda_express_test`, eliminados al terminar. La base de trabajo no recibió cambios de estas pruebas.
+- Compilación y ESLint correctos. Inspeccionadas capturas del carrito en escritorio/celular.
+- Las pruebas unitarias quedan en el repositorio; los recorridos de navegador usaron herramientas temporales.
+
+### Estado y próximo paso
+
+Carrito implementado en la interfaz; estos cambios siguen locales, pendientes de commit y push. Sigue la confirmación de compra con entrega y pago simulado; luego pedidos y administración. El repaso del backend y Postman continúa aplazado.

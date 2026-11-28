@@ -2,9 +2,11 @@ import { useEffect, useRef } from 'react'
 import { useApi } from '../hooks/useApi.js'
 import { formatPrice, formatVolume, formatAlcohol } from '../utils/format.js'
 import { Icon } from './Icon.jsx'
+import { AddToCartButton } from './AddToCartButton.jsx'
+import { CartFeedback } from './CartFeedback.jsx'
 import { ProductImage } from './ProductImage.jsx'
 
-export function ProductDetail({ id, onClose }) {
+export function ProductDetail({ id, onClose, auth, cart, onRequireLogin, onOpenCart }) {
   const dialogRef = useRef(null)
   const { data: product, loading, error, retry } = useApi(`/productos/${id}`)
 
@@ -105,9 +107,16 @@ export function ProductDetail({ id, onClose }) {
             {product.contiene_alcohol && (
               <p className="age-note">Venta exclusiva para mayores de 18 años.</p>
             )}
-            <button className="button button--dark" onClick={onClose}>
+            <AddToCartButton
+              product={product}
+              auth={auth}
+              cart={cart}
+              onRequireLogin={onRequireLogin}
+            />
+            <button className="button button--outline" onClick={onClose}>
               Seguir explorando <Icon name="arrow" />
             </button>
+            <CartFeedback cart={cart} onOpen={onOpenCart} />
           </div>
         </div>
       )}

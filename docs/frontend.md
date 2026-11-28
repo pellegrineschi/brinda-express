@@ -6,6 +6,8 @@ El catálogo público consulta los productos reales del backend. Permite buscar 
 
 Las tarjetas muestran nombre, marca, presentación, precio en pesos argentinos y disponibilidad. Esta última usa `stock_disponible`, que ya descuenta las reservas vigentes; no usa el stock físico como si todo estuviera libre.
 
+También están disponibles el registro, ingreso y cierre de sesión, y el carrito para clientes: agregar, cambiar cantidades, quitar productos y vaciarlo. El resumen usa los importes calculados por el backend. La confirmación de compra todavía no está conectada a la web.
+
 Los productos sin stock siguen visibles. Cuando no hay foto o no se puede cargar, aparece una ilustración genérica con la leyenda **Imagen ilustrativa**, sin atribuirle un envase real al producto.
 
 ## Cómo abrirlo
@@ -154,6 +156,90 @@ Además pasaron nuevamente los **17 escenarios del catálogo**, junto con la com
 
 Con el backend y Vite encendidos, abrir **Crear cuenta**, completar el formulario y luego ingresar con ese correo. Comprobar el nombre en la cabecera, recargar y cerrar sesión. Probar también contraseña incorrecta y correo duplicado. Este recorrido manual crea una cuenta real en la base local de desarrollo; las cuentas ficticias usadas en las pruebas automáticas ya fueron eliminadas.
 
+## Carrito de la sesión — 28/11/2026
+
+### Qué puede hacer el cliente
+
+- Agregar una unidad desde una tarjeta o desde el detalle del producto.
+- Abrir **Carrito** en la cabecera o desde el aviso de agregado. El contador suma unidades: dos botellas y una lata cuentan como tres.
+- Cambiar cantidades con **− / +** o escribirlas y confirmar con **Actualizar cantidad** o Enter.
+- Quitar un producto o vaciar todo el carrito, con confirmación y posibilidad de cancelar.
+- Ver precio por unidad, importe de cada renglón, subtotal, envío y total en pesos argentinos.
+- Actualizar el carrito para consultar nuevamente cantidades, disponibilidad y precios.
+
+El invitado ve **Ingresá para agregar**, que abre el formulario de ingreso. Después de entrar debe pulsar **Agregar al carrito**; no se agrega nada automáticamente. Los administradores no ven acciones de compra. Las restricciones de acceso siguen verificándose en el backend.
+
+### Cómo funciona, en criollo
+
+El carrito es una lista que el servidor guarda mientras dura esa sesión. La pantalla le pide la lista y la dibuja. Cuando tocás **+**, envía la cantidad nueva; por ejemplo, manda `cantidad: 3`, no la instrucción «sumá uno». Para agregar desde el catálogo primero consulta la cantidad actual y después envía una unidad más.
+
+Se procesa un cambio por vez para que dos clics rápidos no se pisen. Mientras se guarda, los controles quedan deshabilitados y los importes anteriores no se presentan como un cambio confirmado. Al llegar la respuesta, se muestran las cantidades y los importes que calculó el servidor. El frontend no vuelve a sumar los precios ni tiene el envío de $1000 escrito como un valor fijo.
+
+Si el servidor rechaza una cantidad por stock o por capacidad, se muestra el motivo y se vuelve a leer el carrito. Si se corta la conexión después de enviar un cambio, este podría haberse guardado: se pide **Actualizar carrito** para comprobarlo antes de permitir otra modificación. No se repite automáticamente el agregado.
+
+Reglas que ya tenía el backend y que respeta la interfaz:
+
+- Hasta 50 productos diferentes, con cantidades enteras de 1 a 999, sin superar el stock disponible. Para dejar cero unidades se usa **Quitar**.
+- Agregar no descuenta ni reserva stock. La reserva se hará al iniciar el checkout, en la siguiente etapa.
+- Los precios y la disponibilidad pueden cambiar mientras armás la compra. Se consultan al abrir, actualizar o volver a la ventana; los cambios también reciben un resumen del servidor.
+- Un carrito vacío tiene subtotal, envío y total cero.
+- El carrito pertenece al token de la sesión. Recargar la misma pestaña lo recupera si esa sesión y el servidor siguen activos. Un nuevo ingreso obtiene otro carrito; no es un historial persistente de la cuenta.
+- El carrito vive en memoria del backend: no se guarda en PostgreSQL, `localStorage` ni `sessionStorage`. Reiniciar el servidor lo pierde.
+- Cerrar o vencer la sesión retira el carrito visible. Las respuestas que lleguen tarde de otra sesión no reemplazan el carrito del nuevo usuario. Un cambio de rol obliga a verificar nuevamente el perfil.
+
+### Archivos para repasar
+
+| Archivo dentro de `frontend/src` | Responsabilidad |
+| --- | --- |
+| `components/AddToCartButton.jsx` | Ofrece ingresar o agregar; indica stock y unidades que ya están en el carrito. |
+| `components/CartButton.jsx` | Muestra el acceso y el contador de unidades en la cabecera. |
+| `components/CartDialog.jsx` | Organiza el panel lateral: vacío, carga, error, productos, vaciado y resumen. |
+| `components/CartItem.jsx` | Dibuja un producto y permite editar o quitar su cantidad, cuidando el foco del teclado. |
+| `components/CartFeedback.jsx` | Muestra confirmaciones, errores y el acceso para ver el carrito. |
+| `hooks/useCart.js` | Conecta el carrito con la sesión y con React; actualiza al recuperar el foco. |
+| `services/cart-client.js` | Hace las solicitudes, procesa un cambio por vez e ignora respuestas de sesiones anteriores. |
+| `utils/cart.js` | Valida cantidades y cuenta unidades. No calcula importes. |
+| `cart.css` | Define botones y panel lateral, adaptados a escritorio y celular. |
+
+`App.jsx` coordina el catálogo, la sesión y el carrito para abrir un solo diálogo a la vez. Las tarjetas y el detalle incorporan el botón de agregado. `useAuth.js` permite invalidar la credencial cuando el carrito recibe un 401 del servidor. Las rutas y reglas del backend no cambiaron.
+
+### Verificación realizada
+
+El comando permanente `npm run test:frontend` ahora ejecuta **51 pruebas**: las 28 de autenticación y 23 de carrito. Las nuevas están en `frontend/test/cart.test.js`: cantidades, contador, solicitudes con credencial, lectura antes del agregado, doble clic, respuestas perdidas, cambios de stock, quitar/vaciar, errores de permisos y respuestas tardías después de cambiar de sesión.
+
+Además se ejecutaron **17 escenarios del carrito en Chrome**, con una herramienta temporal fuera del repositorio:
+
+1. Invitado: ingreso desde carrito o tarjeta, sin superponer diálogos.
+2. Carrito vacío y agregado real, sin descontar ni reservar stock.
+3. Agregado desde detalle, contador de unidades y totales exactos con centavos y envío.
+4. Cantidades con botones/teclado, validación y conservación del foco.
+5. Quitar, cancelar el vaciado y confirmar el vaciado con total cero.
+6. Stock agotado o modificado, precio actualizado y producto retirado.
+7. Límite de 999 unidades desde el panel y desde el catálogo.
+8. Respuesta lenta y doble clic sin duplicar el agregado.
+9. Respuesta perdida después de guardar: recuperación sin repetir el cambio.
+10. Recarga, nueva sesión de la misma cuenta, logout y cambio de usuario.
+11. Fallo de conexión del carrito, manteniendo el catálogo disponible, y reintento.
+12. Respuesta tardía de la sesión anterior sin mezclar carritos.
+13. Sesión vencida en el servidor: 401 y retiro de los datos privados.
+14. Administrador sin compra y cambio de rol detectado con 403.
+15. Capacidad de 50 productos: rechazo del producto 51 sin perder los anteriores.
+16. Agregar, editar y quitar a 320/390/768/1440 píxeles; Escape, foco y ausencia de desbordes.
+17. Ausencia de errores JavaScript durante el recorrido.
+
+También volvieron a pasar los **17 escenarios de autenticación** y los **17 del catálogo**. Compilación y ESLint correctos; capturas del carrito en escritorio y celular inspeccionadas. Todas las escrituras de estas pruebas se hicieron en esquemas propios de `brinda_express_test`, eliminados al finalizar. El catálogo real se consultó sin modificar la base de trabajo.
+
+Los recorridos de Chrome son comprobaciones ejecutadas en esta etapa; no están incluidos en `npm run test:frontend`. No se agregaron dependencias al proyecto.
+
+### Práctica manual sugerida
+
+1. Con API y Vite encendidos, ingresá con una cuenta de cliente.
+2. Agregá dos unidades de un producto desde el catálogo y otro desde su detalle.
+3. Abrí **Carrito** y compará el contador, los importes por producto, el envío y el total.
+4. Probá los botones de cantidad, escribir una cantidad y confirmar, y escribir cero para ver la validación.
+5. Quitá un producto. Probá **Vaciar carrito**, primero cancelando y después confirmando.
+6. Volvé a agregar algo y recargá: debería conservarse en esa sesión. Cerrá sesión y volvé a ingresar: comienza un carrito nuevo.
+
 ## Qué sigue
 
-El próximo paso es el carrito; luego compra, pedidos y panel administrador. La compra todavía no está disponible desde la web. El repaso guiado del backend y la práctica conjunta de Postman siguen aplazados.
+El próximo paso es la compra: checkout, datos de entrega, reserva de stock y pago simulado. Después siguen pedidos y panel administrador. La confirmación de compra todavía no está disponible desde la web. El repaso guiado del backend y la práctica conjunta de Postman siguen aplazados.

@@ -1,8 +1,9 @@
+import { AddToCartButton } from './AddToCartButton.jsx'
 import { Icon } from './Icon.jsx'
 import { ProductImage } from './ProductImage.jsx'
 import { formatPrice, formatVolume } from '../utils/format.js'
 
-export function ProductCard({ product, onSelect }) {
+export function ProductCard({ product, onSelect, auth, cart, onRequireLogin }) {
   const available = product.stock_disponible > 0
   return (
     <article className="product-card">
@@ -31,6 +32,12 @@ export function ProductCard({ product, onSelect }) {
         >
           Ver detalle <Icon name="arrow" />
         </button>
+        <AddToCartButton
+          product={product}
+          auth={auth}
+          cart={cart}
+          onRequireLogin={onRequireLogin}
+        />
       </div>
     </article>
   )

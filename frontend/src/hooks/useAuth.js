@@ -92,5 +92,12 @@ export function useAuth() {
     }
   }
 
-  return { ...auth, login, logout, recheck, dismissNotice: () => dispatch({ type: 'dismiss' }) }
+  return {
+    ...auth,
+    login,
+    logout,
+    recheck,
+    invalidateSession: expire,
+    dismissNotice: () => dispatch({ type: 'dismiss' }),
+  }
 }

@@ -75,7 +75,7 @@ El seguimiento de las tareas se realiza mediante un tablero Kanban en Trello.
 - [Backend: instalación, configuración y API](docs/backend-api.md)
 - [Pruebas con Postman](postman/README.md)
 - [Recorrido del backend para aprender](docs/recorrido-backend.md)
-- [Frontend: catálogo, organización y pruebas](docs/frontend.md)
+- [Frontend: catálogo, sesión, carrito y pruebas](docs/frontend.md)
 
 ## Organización
 
@@ -105,7 +105,7 @@ El backend del alcance inicial está implementado: registro/login y roles, catá
 
 Envío inicial: **$1000 ARS**, configurable. Franjas: **09–13, 13–17 y 17–21**, con zona horaria de Argentina.
 
-El frontend ya tiene un catálogo adaptable a computadora y celular: tarjetas con precio y disponibilidad, búsqueda por nombre/marca, filtros por categoría y alcohol, paginación y detalle actualizado. Incluye estados de carga, errores con reintento y reemplazo de imágenes faltantes. También están implementados el registro de clientes, el ingreso de clientes/administradores, la recuperación de sesión al recargar y el cierre de sesión. El siguiente paso es el carrito; después, compra, pedidos y panel administrador. El repaso guiado del backend y el recorrido manual de Postman siguen aplazados por decisión de Matías.
+El frontend ya tiene un catálogo adaptable a computadora y celular: tarjetas con precio y disponibilidad, búsqueda por nombre/marca, filtros por categoría y alcohol, paginación y detalle actualizado. Incluye estados de carga, errores con reintento y reemplazo de imágenes faltantes. También están implementados el registro de clientes, el ingreso de clientes/administradores, la recuperación de sesión al recargar y el cierre de sesión. El carrito permite agregar desde el catálogo o el detalle, cambiar cantidades, quitar productos y vaciarlo con confirmación. Muestra subtotal, envío y total calculados por el backend, con control de stock, errores y separación por sesión. El siguiente paso es la compra (checkout, entrega y pago simulado); después, pedidos y panel administrador. El repaso guiado del backend y el recorrido manual de Postman siguen aplazados por decisión de Matías.
 
 ## Ejecución local
 
@@ -145,7 +145,7 @@ Los comandos del frontend se ejecutan desde la raíz, sin entrar en `frontend`:
 - `npm run build`: genera la versión compilada en `frontend/dist`.
 - `npm run preview`: permite revisar esa compilación localmente después del build.
 - `npm run lint`: revisa el código del frontend y del backend.
-- `npm run test:frontend`: ejecuta 28 pruebas de validaciones, estado de sesión, almacenamiento y comunicación con la API, sin necesitar una base de datos.
+- `npm run test:frontend`: ejecuta 51 pruebas de validaciones, sesión, almacenamiento, carrito y comunicación con la API, sin necesitar una base de datos.
 
 `frontend/dist` es una carpeta generada e ignorada por Git. La configuración del servidor para publicar la web se definirá en la etapa de despliegue.
 

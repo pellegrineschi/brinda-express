@@ -5,16 +5,23 @@ import { ProductCard } from './components/ProductCard.jsx'
 import { ProductDetail } from './components/ProductDetail.jsx'
 import { useApi } from './hooks/useApi.js'
 import { useAuth } from './hooks/useAuth.js'
+import { useCart } from './hooks/useCart.js'
+import { CartButton } from './components/CartButton.jsx'
+import { CartDialog } from './components/CartDialog.jsx'
+import { CartFeedback } from './components/CartFeedback.jsx'
 import { AuthControls } from './components/AuthControls.jsx'
 import { AuthDialog } from './components/AuthDialog.jsx'
 import { PAGE_SIZE, productsPath } from './services/api.js'
 import './App.css'
 import './auth.css'
+import './cart.css'
 
 const initialFilters = { buscar: '', categoria: '', alcohol: '', pagina: 0 }
 
 function App() {
   const auth = useAuth()
+  const cart = useCart(auth)
+  const [cartOpen, setCartOpen] = useState(false)
   const [authMode, setAuthMode] = useState(null)
   const [filters, setFilters] = useState(initialFilters)
   const [search, setSearch] = useState('')
@@ -24,6 +31,19 @@ function App() {
   const visibleProducts = products.data?.slice(0, PAGE_SIZE) ?? []
   const hasNextPage = (products.data?.length ?? 0) > PAGE_SIZE
   const hasFilters = Boolean(filters.buscar || filters.categoria || filters.alcohol)
+
+  function openAuth(mode) {
+    setSelectedId(null)
+    setCartOpen(false)
+    setAuthMode(mode)
+  }
+
+  function openCart() {
+    setSelectedId(null)
+    setAuthMode(null)
+    setCartOpen(true)
+    if (auth.status === 'authenticated') cart.refresh()
+  }
 
   function changeFilter(name, value) {
     setFilters((current) => ({ ...current, [name]: value, pagina: 0 }))
@@ -64,8 +84,9 @@ function App() {
             <a className="header-link" href="#catalogo">
               Explorar catálogo <Icon name="arrow" />
             </a>
-            <AuthControls auth={auth} onOpen={setAuthMode} />
+            <AuthControls auth={auth} onOpen={openAuth} />
           </div>
+          <CartButton auth={auth} cart={cart} onOpen={openCart} />
         </div>
       </header>
 
@@ -270,7 +291,14 @@ function App() {
           ) : (
             <div className="product-grid">
               {visibleProducts.map((product) => (
-                <ProductCard key={product.id_producto} product={product} onSelect={setSelectedId} />
+                <ProductCard
+                  key={product.id_producto}
+                  product={product}
+                  onSelect={setSelectedId}
+                  auth={auth}
+                  cart={cart}
+                  onRequireLogin={() => openAuth('login')}
+                />
               ))}
             </div>
           )}
@@ -303,11 +331,33 @@ function App() {
           </p>
         </div>
       </footer>
+      {!cartOpen && selectedId === null && authMode === null && cart.notice && (
+        <div className="cart-toast">
+          <CartFeedback cart={cart} onOpen={openCart} />
+        </div>
+      )}
+      {cartOpen && (
+        <CartDialog
+          auth={auth}
+          cart={cart}
+          onClose={() => setCartOpen(false)}
+          onLogin={() => openAuth('login')}
+          onRegister={() => openAuth('register')}
+        />
+      )}
       {authMode !== null && (
         <AuthDialog initialMode={authMode} onLogin={auth.login} onClose={() => setAuthMode(null)} />
       )}
       {selectedId !== null && (
-        <ProductDetail key={selectedId} id={selectedId} onClose={() => setSelectedId(null)} />
+        <ProductDetail
+          key={selectedId}
+          id={selectedId}
+          onClose={() => setSelectedId(null)}
+          auth={auth}
+          cart={cart}
+          onRequireLogin={() => openAuth('login')}
+          onOpenCart={openCart}
+        />
       )}
     </>
   )
