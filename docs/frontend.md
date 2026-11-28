@@ -89,6 +89,71 @@ Las consultas reales fueron GET. Los fallos, imágenes de prueba y el catálogo 
 
 Para practicar manualmente: buscar `Bodega Demo`, combinar **Cervezas** con **Sin alcohol**, probar una búsqueda inexistente, limpiar filtros, pasar de página y abrir un producto agotado. Probar luego la misma navegación con la ventana angosta y con el teclado.
 
+## Registro, ingreso y sesión — 28/11/2026
+
+La cabecera ahora ofrece **Ingresar** y **Crear cuenta**. Los formularios usan las rutas existentes del backend; no se modificaron su esquema, sus permisos ni sus reglas.
+
+### Recorrido del usuario
+
+1. **Crear cuenta** pide nombre, apellido, correo, teléfono, fecha de nacimiento, contraseña y repetición de la contraseña.
+2. La contraseña requiere entre 15 y 128 caracteres, como ya exige el backend. Puede ser una frase; los espacios de la contraseña se conservan.
+3. El formulario marca los campos incorrectos y enfoca el primero. La repetición se verifica en la pantalla, pero no se envía al servidor.
+4. Al completar el registro, aparece la confirmación y se abre **Ingresar**, con el correo completado y la contraseña vacía. El registro no inicia sesión automáticamente.
+5. Después de ingresar, la cabecera muestra el nombre, el rol y **Cerrar sesión**.
+
+El registro público siempre crea clientes. Los administradores existentes entran por el mismo formulario; su creación sigue siendo por el comando local del backend. No hay un selector para darse permisos de administrador. La fecha de nacimiento se usa para las reglas de compra de alcohol; el registro no prohíbe crear cuentas a menores.
+
+Los errores de correo duplicado, credenciales incorrectas y exceso de intentos aparecen dentro del formulario. Mientras se envía una solicitud, no se puede enviarla otra vez ni cerrar/cambiar el formulario. Las solicitudes tienen un límite de espera de 15 segundos y el formulario vuelve a habilitarse si fallan. Si se pierde la respuesta de un registro, se avisa que puede probarse el ingreso porque la cuenta podría haberse creado.
+
+### La sesión, en criollo
+
+El backend entrega una credencial temporal: un **token**. Es lo que la web presenta para demostrar que ya ingresaste. La contraseña solo se usa para enviar el formulario; la aplicación no la guarda en el almacenamiento del navegador.
+
+- Se guardan únicamente el token y su vencimiento en `sessionStorage`, con la clave `brinda-express.session`. Este almacenamiento permite conservarlos al recargar la pestaña. No se usa `localStorage`. [Referencia de sessionStorage en MDN](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage).
+- Al volver a abrir la página en esa pestaña, se consulta `GET /api/auth/me`. El nombre y el rol se toman del servidor, nunca de un perfil guardado en el navegador.
+- Al recuperar el foco de la ventana se vuelve a verificar la sesión. También hay un temporizador para avisar cuando llega el vencimiento informado por el backend.
+- Si el servidor responde que la sesión no sirve o venció, se elimina la credencial local y se pide ingresar de nuevo. El catálogo sigue disponible.
+- Si falla la conexión al comprobar la sesión, se conserva la credencial y se ofrece **Reintentar sesión**; no se presenta ese fallo como un cierre confirmado.
+- **Cerrar sesión** llama al backend para revocar la credencial y vaciar el carrito de esa sesión. Si la llamada falla, la web avisa y permite reintentar. Una respuesta 401 al cerrar se trata como una sesión que ya estaba cerrada.
+- Si el navegador bloquea el almacenamiento, el acceso funciona en memoria y la pantalla avisa que se perderá al recargar.
+
+El token viaja en la cabecera `Authorization`, no en la URL. `sessionStorage` es accesible al JavaScript de la página: no equivale a una cookie HttpOnly ni es una protección frente a scripts maliciosos. Cerrar una pestaña o borrar el almacenamiento tampoco revoca por sí solo el token en el servidor; la revocación ocurre con logout o por el vencimiento del servidor. Las validaciones del frontend ayudan a completar el formulario; la autorización sigue estando en el backend.
+
+### Archivos nuevos para el repaso
+
+| Archivo dentro de `frontend/src` | Responsabilidad |
+| --- | --- |
+| `components/AuthControls.jsx` | Muestra botones de acceso, usuario/rol o recuperación de sesión en la cabecera. |
+| `components/AuthDialog.jsx` | Abre/cierra la ventana y alterna entre ingreso y registro. |
+| `components/AuthForm.jsx` | Maneja los valores, valida y envía el formulario. |
+| `components/AuthField.jsx` | Reutiliza el dibujo de un campo, su ayuda y sus errores; permite mostrar/ocultar contraseñas. |
+| `hooks/useAuth.js` | Coordina ingreso, comprobación, vencimiento y cierre de sesión. |
+| `utils/auth-state.js` | Define cómo cambia el estado y evita que respuestas viejas recuperen una sesión cerrada. |
+| `services/session.js` | Lee/guarda/borra la credencial por pestaña. |
+| `utils/auth-validation.js` | Comprueba campos y arma el cuerpo que se envía, sin rol ni confirmación de contraseña. |
+| `auth.css` | Estilos de formularios, cabecera de usuario y avisos. |
+
+`services/api.js` se amplió para aceptar POST, JSON, token, respuestas vacías de logout, cancelación y límite de espera. El catálogo conserva su función `getData`. El plazo y la cancelación se combinan con las APIs estándar del navegador. [Referencia de AbortSignal.timeout en MDN](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static).
+
+### Pruebas de esta etapa
+
+Se agregó una suite permanente, sin dependencias nuevas:
+
+```bash
+# Desde la raíz, no requiere PostgreSQL:
+npm run test:frontend
+```
+
+Las **28 pruebas** de `frontend/test/auth.test.js` cubren límites de contraseña Unicode, confirmación, campos, fechas reales y día argentino, payload sin rol, restauración, respuestas tardías, logout fallido, almacenamiento, errores HTTP, respuestas 204, plazo máximo y cancelación.
+
+También se ejecutaron **17 escenarios en Chrome** con una herramienta temporal fuera del repositorio: registro real, login de cliente y administrador, duplicados, validación de campos, doble envío, recarga, perfil alterado en almacenamiento, cierre con revocación real, fallo y reintento de conexión, sesión vencida, límite de intentos, almacenamiento corrupto o bloqueado, teclado y registro/login/logout completos en celular. Las cuentas y sesiones de estos recorridos se crearon en un esquema propio de `brinda_express_test`, eliminado al finalizar; no en la base de trabajo.
+
+Además pasaron nuevamente los **17 escenarios del catálogo**, junto con la compilación y ESLint. Se inspeccionaron capturas de registro, ingreso y celular. Los escenarios de navegador son una verificación ejecutada en esta etapa; el comando permanente de arriba ejecuta las 28 pruebas unitarias, no esos recorridos de Chrome.
+
+### Práctica manual sugerida
+
+Con el backend y Vite encendidos, abrir **Crear cuenta**, completar el formulario y luego ingresar con ese correo. Comprobar el nombre en la cabecera, recargar y cerrar sesión. Probar también contraseña incorrecta y correo duplicado. Este recorrido manual crea una cuenta real en la base local de desarrollo; las cuentas ficticias usadas en las pruebas automáticas ya fueron eliminadas.
+
 ## Qué sigue
 
-Registro e inicio de sesión, carrito, compra, pedidos y panel administrador son las próximas etapas de la interfaz. La compra todavía no está disponible desde la web. El repaso guiado del backend y la práctica conjunta de Postman siguen aplazados.
+El próximo paso es el carrito; luego compra, pedidos y panel administrador. La compra todavía no está disponible desde la web. El repaso guiado del backend y la práctica conjunta de Postman siguen aplazados.

@@ -1,20 +1,38 @@
 export class ApiError extends Error {
-  constructor(status) {
-    super('No se pudo completar la consulta')
+  constructor(status, message = 'No se pudo completar la consulta') {
+    super(message)
     this.status = status
   }
 }
 
-export async function getData(path, signal) {
+export async function requestData(
+  path,
+  { method = 'GET', body, token, signal, timeout = 15000 } = {},
+) {
+  const deadline = AbortSignal.timeout(timeout)
+  const headers = { Accept: 'application/json' }
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (token) headers.Authorization = `Bearer ${token}`
+
   const response = await fetch(`/api${path}`, {
-    signal,
-    headers: { Accept: 'application/json' },
+    method,
+    headers,
+    signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: 'no-store',
   })
-  if (!response.ok) throw new ApiError(response.status)
-  const body = await response.json()
-  return body.data
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}))
+    const message =
+      response.status < 500 && typeof error.error === 'string' ? error.error : undefined
+    throw new ApiError(response.status, message)
+  }
+  // Logout responde 204: no hay un JSON para leer.
+  if (response.status === 204) return null
+  return (await response.json()).data
 }
 
+export const getData = (path, signal) => requestData(path, { signal })
 export const PAGE_SIZE = 12
 
 export function productsPath({ buscar, categoria, alcohol, pagina }) {

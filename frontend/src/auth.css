@@ -1,0 +1,337 @@
+.header-content {
+  height: auto;
+  min-height: 90px;
+  padding-block: 16px;
+  flex-wrap: wrap;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin-left: auto;
+}
+.header-actions .header-link {
+  font-size: 13px;
+  gap: 10px;
+}
+.guest-controls,
+.account-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.guest-controls .button,
+.account-controls .button {
+  padding-inline: 17px;
+  font-size: 13px;
+}
+.button--outline {
+  background: transparent;
+  border-color: #bdcbb5;
+  color: var(--green);
+}
+.button--outline:hover {
+  background: #edf3e5;
+}
+.button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.account-identity {
+  text-align: right;
+  min-width: 0;
+}
+.account-identity > span {
+  display: block;
+  max-width: 190px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 600;
+}
+.account-identity small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.auth-checking {
+  color: var(--muted);
+  font-size: 13px;
+}
+.session-recovery {
+  font-size: 12px;
+  text-align: right;
+}
+.session-recovery > div {
+  display: flex;
+  justify-content: end;
+  gap: 16px;
+  margin-top: 4px;
+}
+.session-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 16px;
+  background: #edf3e5;
+  border: 1px solid #d8e3cb;
+  border-radius: 6px;
+  margin-top: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.session-notice--error {
+  background: #fff0e9;
+  border-color: #e7c5b9;
+  color: #7e392b;
+}
+.session-notice button {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+.auth-dialog {
+  position: fixed;
+  width: min(510px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 32px;
+  border: 0;
+  border-radius: 14px;
+  color: var(--green);
+  background: #fbfcf8;
+  box-shadow: 0 20px 90px #112e3040;
+  overflow-y: auto;
+}
+.auth-dialog::backdrop {
+  background: #14281fe0;
+  backdrop-filter: blur(3px);
+}
+.auth-dialog .close-button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.auth-dialog-heading {
+  margin: 0 0 24px;
+}
+.auth-emblem {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 50%;
+  color: var(--lime);
+  background: var(--green);
+  margin-bottom: 19px;
+}
+.auth-emblem .icon {
+  width: 27px;
+  height: 27px;
+}
+.auth-dialog-heading .eyebrow {
+  color: var(--muted);
+  font-size: 10px;
+  margin-bottom: 7px;
+}
+.auth-dialog-heading h2 {
+  font-family: Georgia, serif;
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+}
+.auth-dialog-heading > p:last-child {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+  margin-top: 10px;
+}
+.auth-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 6px;
+  background: #eaf0e4;
+  margin-bottom: 24px;
+}
+.auth-mode-switch button {
+  min-height: 39px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+}
+.auth-mode-switch button[aria-pressed='true'] {
+  background: white;
+  box-shadow: 0 1px 5px #173f3212;
+}
+.auth-mode-switch button:disabled {
+  cursor: wait;
+}
+.auth-form fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.auth-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 16px;
+}
+.auth-field {
+  min-width: 0;
+  margin-bottom: 18px;
+}
+.auth-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 7px;
+}
+.auth-field input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #cfdac7;
+  border-radius: 5px;
+  padding: 10px 12px;
+  background: white;
+  color: var(--green);
+  font-size: 15px;
+}
+.auth-field input[aria-invalid='true'] {
+  border-color: #ad4934;
+}
+.auth-field input:disabled {
+  background: #f0f3eb;
+  color: #6c786e;
+}
+.field-hint {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.field-error {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #9e3c29;
+  margin-top: 6px;
+}
+.password-input {
+  position: relative;
+}
+.password-input input {
+  padding-right: 77px;
+}
+.password-toggle {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  right: 1px;
+  min-width: 70px;
+  padding-inline: 9px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.password-toggle:hover {
+  background: #edf3e5;
+}
+.auth-submit {
+  width: 100%;
+  justify-content: space-between;
+  margin-top: 3px;
+}
+.form-error,
+.registration-success {
+  padding: 12px 14px;
+  margin-bottom: 20px;
+  border-radius: 5px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.form-error {
+  color: #873b29;
+  background: #fff0e9;
+  border: 1px solid #e6c3b5;
+}
+.registration-success {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  color: #295434;
+  background: #edf3e5;
+  border: 1px solid #d5e0c9;
+}
+.registration-success .icon {
+  margin-top: 2px;
+}
+@media (max-width: 760px) {
+  .header-actions {
+    gap: 12px;
+  }
+  .header-actions .header-link {
+    display: none;
+  }
+  .auth-dialog {
+    padding: 26px;
+  }
+  .account-identity > span {
+    max-width: 150px;
+  }
+}
+@media (max-width: 480px) {
+  .header-content {
+    gap: 16px;
+  }
+  .header-actions,
+  .guest-controls,
+  .account-controls {
+    width: 100%;
+  }
+  .guest-controls .button {
+    flex: 1;
+  }
+  .account-controls {
+    justify-content: space-between;
+  }
+  .account-identity {
+    text-align: left;
+  }
+  .auth-dialog {
+    padding: 24px 20px;
+  }
+  .auth-dialog-heading h2 {
+    font-size: 29px;
+  }
+  .auth-form-row {
+    grid-template-columns: 1fr;
+  }
+  .auth-emblem {
+    margin-bottom: 14px;
+  }
+  .auth-field input {
+    font-size: 16px;
+  }
+  .session-recovery {
+    text-align: left;
+  }
+  .session-recovery > div {
+    justify-content: start;
+  }
+}

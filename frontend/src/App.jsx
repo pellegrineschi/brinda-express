@@ -4,12 +4,18 @@ import { Icon } from './components/Icon.jsx'
 import { ProductCard } from './components/ProductCard.jsx'
 import { ProductDetail } from './components/ProductDetail.jsx'
 import { useApi } from './hooks/useApi.js'
+import { useAuth } from './hooks/useAuth.js'
+import { AuthControls } from './components/AuthControls.jsx'
+import { AuthDialog } from './components/AuthDialog.jsx'
 import { PAGE_SIZE, productsPath } from './services/api.js'
 import './App.css'
+import './auth.css'
 
 const initialFilters = { buscar: '', categoria: '', alcohol: '', pagina: 0 }
 
 function App() {
+  const auth = useAuth()
+  const [authMode, setAuthMode] = useState(null)
   const [filters, setFilters] = useState(initialFilters)
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState(null)
@@ -54,12 +60,28 @@ function App() {
               brinda<span className="brand-express">express</span>
             </span>
           </a>
-          <a className="header-link" href="#catalogo">
-            Explorar catálogo <Icon name="arrow" />
-          </a>
+          <div className="header-actions">
+            <a className="header-link" href="#catalogo">
+              Explorar catálogo <Icon name="arrow" />
+            </a>
+            <AuthControls auth={auth} onOpen={setAuthMode} />
+          </div>
         </div>
       </header>
 
+      {auth.notice && (
+        <div className="container">
+          <div
+            className={`session-notice session-notice--${auth.notice.type}`}
+            role={auth.notice.type === 'error' ? 'alert' : 'status'}
+          >
+            <p>{auth.notice.message}</p>
+            <button onClick={auth.dismissNotice} aria-label="Cerrar aviso">
+              <Icon name="close" />
+            </button>
+          </div>
+        </div>
+      )}
       <main id="inicio">
         <section className="hero container" aria-labelledby="hero-title">
           <div className="hero-copy">
@@ -281,6 +303,9 @@ function App() {
           </p>
         </div>
       </footer>
+      {authMode !== null && (
+        <AuthDialog initialMode={authMode} onLogin={auth.login} onClose={() => setAuthMode(null)} />
+      )}
       {selectedId !== null && (
         <ProductDetail key={selectedId} id={selectedId} onClose={() => setSelectedId(null)} />
       )}

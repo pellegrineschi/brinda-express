@@ -139,3 +139,35 @@ Construir el catálogo visual con los datos reales. El repaso guiado del backend
 ### Estado y próximo paso
 
 Catálogo visual implementado; cambios locales pendientes de revisión, commit y push. Continúa registro e inicio de sesión en la interfaz. Carrito, compra, pedidos y administración siguen pendientes. El repaso del backend y Postman continúa aplazado.
+
+
+## Registro e inicio de sesión en la web — 28 de noviembre de 2026
+
+### Trabajo realizado
+
+- Confirmada la publicación previa del catálogo en GitHub con `3fa4d81`.
+- Agregados formularios de registro de clientes e ingreso, con validaciones por campo, confirmación y mostrar/ocultar contraseña.
+- Conectadas las rutas existentes de registro, login, consulta de usuario y logout. El backend y la base de datos no necesitaron cambios.
+- Agregados nombre/rol en la cabecera, comprobación de sesión al recargar y recuperar el foco, aviso de vencimiento y cierre con revocación en el servidor.
+- Conservados token y vencimiento por pestaña; no se guardan contraseñas ni se confía en un rol almacenado en el navegador.
+- Contemplados errores de conexión, credenciales inválidas, correo duplicado, exceso de intentos, almacenamiento bloqueado, doble envío y respuestas tardías.
+- Separados componentes, estado, almacenamiento y validaciones. Agregada la guía para el repaso en `docs/frontend.md`.
+
+### Decisiones
+
+- Después de registrarse se pide iniciar sesión; no hay autologin. El registro público crea clientes; los administradores siguen creándose por terminal e ingresan por el mismo formulario.
+- El registro permite menores; las restricciones sobre bebidas alcohólicas se aplican al comprar, como en el backend existente.
+- Se mantiene el contrato Bearer del backend. La credencial se conserva en sessionStorage, se verifica en `/auth/me` y se revoca con logout; no se cambió a cookies.
+- Ante un fallo de logout se permite reintentar sin anunciar un cierre no confirmado. Las solicitudes tienen un plazo máximo de 15 segundos.
+
+### Verificación
+
+- 28 pruebas unitarias nuevas, ejecutables con `npm run test:frontend`, correctas.
+- 17 escenarios nuevos en Chrome correctos: registro, ingreso y cierre reales, roles, validaciones, duplicados, fallos, expiración, almacenamiento, teclado y recorrido completo en celular.
+- Todas las escrituras de esos escenarios se hicieron en un esquema temporal de `brinda_express_test`, eliminado al terminar. No se agregaron cuentas a la base de trabajo.
+- Los 17 escenarios del catálogo volvieron a pasar. Compilación y ESLint correctos; capturas de escritorio/celular inspeccionadas.
+- No se agregaron dependencias al proyecto. La suite unitaria queda en el repositorio; los recorridos de navegador se ejecutaron con herramientas temporales.
+
+### Estado y próximo paso
+
+Registro, ingreso y cierre implementados en la interfaz; cambios locales pendientes de commit y push. Sigue el carrito, luego compra, pedidos y panel administrador. El repaso del backend y Postman continúa aplazado.

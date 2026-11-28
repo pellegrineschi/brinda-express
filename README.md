@@ -105,7 +105,7 @@ El backend del alcance inicial está implementado: registro/login y roles, catá
 
 Envío inicial: **$1000 ARS**, configurable. Franjas: **09–13, 13–17 y 17–21**, con zona horaria de Argentina.
 
-El frontend ya tiene un catálogo adaptable a computadora y celular: tarjetas con precio y disponibilidad, búsqueda por nombre/marca, filtros por categoría y alcohol, paginación y detalle actualizado. Incluye estados de carga, errores con reintento y reemplazo de imágenes faltantes. El siguiente paso es registro/login; después, carrito, compra, pedidos y panel administrador. El repaso guiado del backend y el recorrido manual de Postman siguen aplazados por decisión de Matías.
+El frontend ya tiene un catálogo adaptable a computadora y celular: tarjetas con precio y disponibilidad, búsqueda por nombre/marca, filtros por categoría y alcohol, paginación y detalle actualizado. Incluye estados de carga, errores con reintento y reemplazo de imágenes faltantes. También están implementados el registro de clientes, el ingreso de clientes/administradores, la recuperación de sesión al recargar y el cierre de sesión. El siguiente paso es el carrito; después, compra, pedidos y panel administrador. El repaso guiado del backend y el recorrido manual de Postman siguen aplazados por decisión de Matías.
 
 ## Ejecución local
 
@@ -145,6 +145,7 @@ Los comandos del frontend se ejecutan desde la raíz, sin entrar en `frontend`:
 - `npm run build`: genera la versión compilada en `frontend/dist`.
 - `npm run preview`: permite revisar esa compilación localmente después del build.
 - `npm run lint`: revisa el código del frontend y del backend.
+- `npm run test:frontend`: ejecuta 28 pruebas de validaciones, estado de sesión, almacenamiento y comunicación con la API, sin necesitar una base de datos.
 
 `frontend/dist` es una carpeta generada e ignorada por Git. La configuración del servidor para publicar la web se definirá en la etapa de despliegue.
 
