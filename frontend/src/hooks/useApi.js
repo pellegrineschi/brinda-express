@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { getData } from '../services/api.js'
 
 export function useApi(path) {
@@ -23,11 +23,12 @@ export function useApi(path) {
     return () => controller.abort()
   }, [path, key])
 
+  const retry = useCallback(() => setAttempt((value) => value + 1), [])
   const current = result?.key === key
   return {
     data: current ? result.data : null,
     error: current ? result.error : null,
     loading: !current,
-    retry: () => setAttempt((value) => value + 1),
+    retry,
   }
 }

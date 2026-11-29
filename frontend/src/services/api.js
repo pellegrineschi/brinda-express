@@ -7,12 +7,13 @@ export class ApiError extends Error {
 
 export async function requestData(
   path,
-  { method = 'GET', body, token, signal, timeout = 15000 } = {},
+  { method = 'GET', body, token, signal, idempotencyKey, timeout = 15000 } = {},
 ) {
   const deadline = AbortSignal.timeout(timeout)
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
+  if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey
 
   const response = await fetch(`/api${path}`, {
     method,

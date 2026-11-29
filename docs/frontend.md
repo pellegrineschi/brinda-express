@@ -6,7 +6,7 @@ El catálogo público consulta los productos reales del backend. Permite buscar 
 
 Las tarjetas muestran nombre, marca, presentación, precio en pesos argentinos y disponibilidad. Esta última usa `stock_disponible`, que ya descuenta las reservas vigentes; no usa el stock físico como si todo estuviera libre.
 
-También están disponibles el registro, ingreso y cierre de sesión, y el carrito para clientes: agregar, cambiar cantidades, quitar productos y vaciarlo. El resumen usa los importes calculados por el backend. La confirmación de compra todavía no está conectada a la web.
+También están disponibles el registro, ingreso y cierre de sesión, y el carrito para clientes: agregar, cambiar cantidades, quitar productos y vaciarlo. El resumen usa los importes calculados por el backend. También está conectado el recorrido de compra: dirección, entrega inmediata o programada, reserva de stock, pago simulado, cancelación y recuperación al recargar.
 
 Los productos sin stock siguen visibles. Cuando no hay foto o no se puede cargar, aparece una ilustración genérica con la leyenda **Imagen ilustrativa**, sin atribuirle un envase real al producto.
 
@@ -111,7 +111,7 @@ Los errores de correo duplicado, credenciales incorrectas y exceso de intentos a
 
 El backend entrega una credencial temporal: un **token**. Es lo que la web presenta para demostrar que ya ingresaste. La contraseña solo se usa para enviar el formulario; la aplicación no la guarda en el almacenamiento del navegador.
 
-- Se guardan únicamente el token y su vencimiento en `sessionStorage`, con la clave `brinda-express.session`. Este almacenamiento permite conservarlos al recargar la pestaña. No se usa `localStorage`. [Referencia de sessionStorage en MDN](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage).
+- Para la sesión se guardan únicamente el token y su vencimiento en `sessionStorage`, con la clave `brinda-express.session`. Este almacenamiento permite conservarlos al recargar la pestaña. No se usa `localStorage`. [Referencia de sessionStorage en MDN](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage).
 - Al volver a abrir la página en esa pestaña, se consulta `GET /api/auth/me`. El nombre y el rol se toman del servidor, nunca de un perfil guardado en el navegador.
 - Al recuperar el foco de la ventana se vuelve a verificar la sesión. También hay un temporizador para avisar cuando llega el vencimiento informado por el backend.
 - Si el servidor responde que la sesión no sirve o venció, se elimina la credencial local y se pide ingresar de nuevo. El catálogo sigue disponible.
@@ -150,7 +150,7 @@ Las **28 pruebas** de `frontend/test/auth.test.js` cubren límites de contraseñ
 
 También se ejecutaron **17 escenarios en Chrome** con una herramienta temporal fuera del repositorio: registro real, login de cliente y administrador, duplicados, validación de campos, doble envío, recarga, perfil alterado en almacenamiento, cierre con revocación real, fallo y reintento de conexión, sesión vencida, límite de intentos, almacenamiento corrupto o bloqueado, teclado y registro/login/logout completos en celular. Las cuentas y sesiones de estos recorridos se crearon en un esquema propio de `brinda_express_test`, eliminado al finalizar; no en la base de trabajo.
 
-Además pasaron nuevamente los **17 escenarios del catálogo**, junto con la compilación y ESLint. Se inspeccionaron capturas de registro, ingreso y celular. Los escenarios de navegador son una verificación ejecutada en esta etapa; el comando permanente de arriba ejecuta las 28 pruebas unitarias, no esos recorridos de Chrome.
+Además pasaron nuevamente los **17 escenarios del catálogo**, junto con la compilación y ESLint. Se inspeccionaron capturas de registro, ingreso y celular. Los escenarios de navegador son una verificación ejecutada en esta etapa; el comando permanente incluye estas 28 pruebas unitarias, no esos recorridos de Chrome. Las etapas siguientes agregan casos al mismo comando.
 
 ### Práctica manual sugerida
 
@@ -180,7 +180,7 @@ Si el servidor rechaza una cantidad por stock o por capacidad, se muestra el mot
 Reglas que ya tenía el backend y que respeta la interfaz:
 
 - Hasta 50 productos diferentes, con cantidades enteras de 1 a 999, sin superar el stock disponible. Para dejar cero unidades se usa **Quitar**.
-- Agregar no descuenta ni reserva stock. La reserva se hará al iniciar el checkout, en la siguiente etapa.
+- Agregar no descuenta ni reserva stock. La reserva se realiza al iniciar el checkout, explicado más abajo.
 - Los precios y la disponibilidad pueden cambiar mientras armás la compra. Se consultan al abrir, actualizar o volver a la ventana; los cambios también reciben un resumen del servidor.
 - Un carrito vacío tiene subtotal, envío y total cero.
 - El carrito pertenece al token de la sesión. Recargar la misma pestaña lo recupera si esa sesión y el servidor siguen activos. Un nuevo ingreso obtiene otro carrito; no es un historial persistente de la cuenta.
@@ -205,7 +205,7 @@ Reglas que ya tenía el backend y que respeta la interfaz:
 
 ### Verificación realizada
 
-El comando permanente `npm run test:frontend` ahora ejecuta **51 pruebas**: las 28 de autenticación y 23 de carrito. Las nuevas están en `frontend/test/cart.test.js`: cantidades, contador, solicitudes con credencial, lectura antes del agregado, doble clic, respuestas perdidas, cambios de stock, quitar/vaciar, errores de permisos y respuestas tardías después de cambiar de sesión.
+La etapa de carrito llevó la suite permanente a **51 pruebas**: las 28 de autenticación y 23 de carrito. Las nuevas están en `frontend/test/cart.test.js`: cantidades, contador, solicitudes con credencial, lectura antes del agregado, doble clic, respuestas perdidas, cambios de stock, quitar/vaciar, errores de permisos y respuestas tardías después de cambiar de sesión.
 
 Además se ejecutaron **17 escenarios del carrito en Chrome**, con una herramienta temporal fuera del repositorio:
 
@@ -240,6 +240,91 @@ Los recorridos de Chrome son comprobaciones ejecutadas en esta etapa; no están 
 5. Quitá un producto. Probá **Vaciar carrito**, primero cancelando y después confirmando.
 6. Volvé a agregar algo y recargá: debería conservarse en esa sesión. Cerrá sesión y volvé a ingresar: comienza un carrito nuevo.
 
+## Compra, entrega y pago simulado — 28/11/2026
+
+### Recorrido del cliente
+
+1. En el carrito, **Continuar con la compra** abre el formulario de entrega. Solo se habilita con productos disponibles y una cuenta de cliente verificada.
+2. Completá calle, número, ciudad y código postal. Piso/departamento y referencias son opcionales. Número y código postal se mantienen como texto para conservar letras y ceros.
+3. Elegí **Lo antes posible** o **Elegir día y horario**. La entrega programada usa las franjas que devuelve `/configuracion`; la fecha debe ser real y el inicio de la franja debe estar en el futuro, con horario argentino. El backend vuelve a validarlo.
+4. Si hay alcohol, se pide confirmación explícita de mayoría de edad. El servidor también comprueba la fecha de nacimiento de la cuenta; marcar el casillero no habilita a un menor.
+5. **Reservar y continuar al pago** crea el pedido, reserva las unidades durante 30 minutos y retira los productos comprados del carrito. Todavía no descuenta el stock físico.
+6. La pantalla muestra número de pedido, dirección, productos, importes del servidor y tiempo restante. Al quedar hasta cinco minutos aparece un aviso.
+7. **Simular pago aprobado** confirma y descuenta el stock una sola vez. **Simular pago rechazado** cancela y libera la reserva. **Cancelar pedido** pide confirmación y libera las unidades sin registrar un pago.
+
+El pago es de prueba: no cobra dinero ni pide tarjetas. El importe aparece junto a los botones de pago, también en celular. Los pedidos conservan los precios y condiciones con los que se crearon. El envío inicial sigue siendo $1000 ARS; la pantalla consulta al backend y no fija ese valor en el código.
+
+Cerrar la ventana de compra no cancela el pedido. El acceso **Continuar compra** permite retomarlo. No se habilita armar otra compra mientras hay una reserva pendiente o una creación cuyo resultado todavía debe comprobarse. Al completar o terminar el pedido, se puede volver al catálogo para empezar otro.
+
+### Cómo evita duplicados, en criollo
+
+Cada intento de compra recibe un identificador único, como el número de un trámite. Se manda en la cabecera `Idempotency-Key`. Si el servidor guardó el pedido pero se cortó la conexión antes de responder, la pantalla conserva ese mismo identificador. **Reintentar la misma compra** recupera el pedido existente o completa ese mismo intento, sin pedirle al servidor que cree otro diferente.
+
+No se repite una creación automáticamente al recargar. Si el número de pedido ya se conoce, se recupera mediante una consulta GET. Después de perder la respuesta de un pago o cancelación, la pantalla pide **Actualizar estado del pedido** y bloquea otras operaciones hasta conocer el resultado. Un rechazo conocido de la reserva permite corregir el formulario, conservando la dirección escrita.
+
+Se procesa una operación por vez y se descartan respuestas de sesiones anteriores. Los 401 piden ingresar de nuevo; los 403 vuelven a comprobar el rol. El rechazo por edad se muestra como tal, sin confundirlo con un pago rechazado.
+
+### Recuperación y vencimiento
+
+- La referencia de compra se guarda en `sessionStorage`, separada por cuenta, con la clave `brinda-express.checkout:<id_usuario>`. No se duplica el token ni se guardan datos bancarios.
+- Antes de enviar la reserva se guardan temporalmente su clave y los datos de entrega necesarios para repetir el mismo intento. Al confirmar que existe el pedido, se reemplazan por su número: ya no se conserva la dirección en ese registro del navegador.
+- Los datos y el estado del pedido siempre se consultan al servidor, que verifica que pertenezca a la cuenta. Un ID modificado en el almacenamiento no da acceso a pedidos ajenos.
+- Cerrar o vencer la sesión oculta los datos de la compra. Volver a ingresar con la misma cuenta en esa pestaña puede recuperar su referencia. Otra cuenta tiene una referencia independiente y no ve la anterior.
+- Si el navegador bloquea el almacenamiento, se puede continuar en memoria y aparece el aviso de mantener la pestaña abierta. Sin la referencia guardada no se garantiza recuperación tras recargar.
+- El reloj parte de los segundos que devuelve el servidor, descontando el tiempo transcurrido. Se consulta nuevamente al recuperar el foco, cada 30 segundos si el pedido está pendiente y al llegar a cero. Recargar no cambia `vence_en` ni reinicia los 30 minutos. El servidor decide si un pago llegó a tiempo.
+- Un pedido vencido o cancelado no devuelve automáticamente los productos al carrito: hay que armar una nueva selección con el stock y precios actuales.
+- Esta recuperación cubre la compra en curso por cuenta y pestaña. El historial completo y el acceso desde otra pestaña o dispositivo corresponden a la siguiente etapa. Los pedidos ya creados siguen en PostgreSQL aunque se borre el almacenamiento local.
+
+### Archivos para repasar
+
+| Archivo dentro de `frontend/src` | Responsabilidad |
+| --- | --- |
+| `components/CheckoutDialog.jsx` | Abre la compra, muestra el paso actual y maneja carga, recuperación y errores. |
+| `components/CheckoutForm.jsx` | Recoge dirección, modalidad, fecha/franja y confirmación de edad; enfoca los campos incorrectos. |
+| `components/CheckoutOrder.jsx` | Muestra el estado, el reloj y los controles de pago simulado y cancelación. |
+| `components/CheckoutSummary.jsx` | Presenta productos, importes y dirección del carrito o del pedido. |
+| `hooks/useCheckout.js` | Conecta la compra con React y la cuenta; consulta el estado al volver a la ventana y durante la reserva. |
+| `services/checkout-client.js` | Conserva la clave de la compra, ordena las operaciones y evita usar respuestas antiguas. |
+| `services/checkout-storage.js` | Guarda y valida la referencia mínima de recuperación por cuenta y pestaña. |
+| `utils/checkout.js` | Valida dirección, fechas, franjas y confirmación; prepara el envío y formatea el tiempo restante. |
+| `checkout.css` | Define el formulario, resumen, pago y adaptación a celular. |
+
+`services/api.js` acepta la cabecera de idempotencia. `App.jsx` coordina las ventanas y actualiza catálogo/carrito cuando cambia el pedido. `useApi.js` mantiene estable la función de reintento para reutilizarla en esa actualización. El backend, sus rutas y las dependencias no cambiaron.
+
+### Verificación realizada
+
+`npm run test:frontend` ejecuta ahora **81 casos** en tres archivos: 28 de sesión, 23 de carrito y 30 nuevos de compra. Según la presentación del ejecutor de Node, la salida puede agruparlos en tres archivos. La suite de compra está en `frontend/test/checkout.test.js` y también puede verse en detalle con `node frontend/test/checkout.test.js`.
+
+Los casos nuevos comprueban datos de entrega, caracteres Unicode, fechas reales, horario argentino, franjas futuras, confirmación de alcohol, cabecera de idempotencia, doble envío, recuperación tras respuestas perdidas, permisos, vencimiento, cancelación, respuestas antiguas y almacenamiento corrupto/bloqueado o de otra cuenta.
+
+Se ejecutaron además **15 escenarios nuevos de Chrome**:
+
+1. Campos de dirección, límites y foco del primer error.
+2. Reserva real, un solo envío ante doble clic, totales exactos y carrito vaciado sin descontar stock físico.
+3. Recarga y reapertura sin cambiar el plazo; pago aprobado y descuento único.
+4. Entrega programada con franjas configuradas y pago rechazado que libera stock.
+5. Cancelación con confirmación y posibilidad de seguir con la compra.
+6. Aviso de últimos minutos y vencimiento real, acelerado solamente en el esquema de pruebas.
+7. Respuesta de creación perdida y recuperación después de recargar con la misma clave, sin duplicar pedidos.
+8. Respuesta del pago perdida y recuperación por consulta, sin repetir el cobro simulado.
+9. Cambio de stock antes de reservar, sin crear pedido y conservando los datos de entrega.
+10. Alcohol: falta de confirmación, rechazo del menor y aceptación del adulto confirmado.
+11. Separación entre cuentas, compra de otro usuario sin borrar la referencia anterior y recuperación tras logout/vencimiento de sesión.
+12. Fallo de configuración de entrega y reintento.
+13. Fallo al consultar un pedido, bloqueo de pagos y recuperación.
+14. Flujo a 320/390/768/1440 píxeles, pago desde celular, Escape, devolución del foco y ausencia de desbordes.
+15. Ausencia de errores JavaScript durante el recorrido.
+
+Volvieron a pasar los **17 escenarios de catálogo, 17 de sesión y 17 de carrito**: 66 escenarios de navegador en total en esta etapa. Compilación, ESLint y revisión de formato correctos. Se inspeccionaron capturas de entrega, pago y confirmación, en escritorio y celular.
+
+Las cuentas, pedidos, reservas y pagos de prueba se crearon en esquemas propios de `brinda_express_test`, eliminados al terminar. No se modificó la base de trabajo. Los recorridos de Chrome se ejecutaron con herramientas temporales fuera del repositorio; no forman parte de `npm run test:frontend` ni agregaron dependencias al proyecto.
+
+### Práctica manual sugerida
+
+Con backend y frontend encendidos, ingresá como cliente, agregá un producto y abrí **Carrito → Continuar con la compra**. Completá una dirección de prueba, reservá y verificá el reloj y el total. Cerrá la ventana, recargá y usá **Continuar compra**. Probá el pago aprobado.
+
+Armá compras nuevas para probar entrega programada, pago rechazado y cancelación. Para alcohol, verificá el casillero de mayoría de edad. Estas pruebas manuales sí crean pedidos en tu base local: aprobar el pago simulado descuenta stock real del catálogo local, aunque no se mueva dinero.
+
 ## Qué sigue
 
-El próximo paso es la compra: checkout, datos de entrega, reserva de stock y pago simulado. Después siguen pedidos y panel administrador. La confirmación de compra todavía no está disponible desde la web. El repaso guiado del backend y la práctica conjunta de Postman siguen aplazados.
+Sigue el historial de pedidos del cliente: listado, detalle y seguimiento de entrega. Después, el panel administrador. El repaso guiado del backend y la práctica conjunta de Postman siguen aplazados. Los pagos reales y el despliegue público continúan fuera del alcance actual.

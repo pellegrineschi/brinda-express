@@ -4,7 +4,7 @@ import { Icon } from './Icon.jsx'
 import { CartItem } from './CartItem.jsx'
 import { CartFeedback } from './CartFeedback.jsx'
 
-function CartContents({ auth, cart, onClose, onLogin, onRegister }) {
+function CartContents({ auth, cart, onClose, onLogin, onRegister, onCheckout, purchasePending }) {
   const [confirmClear, setConfirmClear] = useState(false)
 
   if (auth.status === 'anonymous')
@@ -43,6 +43,17 @@ function CartContents({ auth, cart, onClose, onLogin, onRegister }) {
         <p>Para comprar, ingresá con una cuenta de cliente.</p>
         <button className="button button--dark" onClick={onClose}>
           Seguir explorando
+        </button>
+      </div>
+    )
+  if (purchasePending)
+    return (
+      <div className="cart-empty">
+        <Icon name="bag" />
+        <h3>Tu compra ya está en curso.</h3>
+        <p>Revisá el pedido pendiente antes de armar otro carrito.</p>
+        <button className="button button--dark" onClick={onCheckout}>
+          Continuar compra
         </button>
       </div>
     )
@@ -160,15 +171,30 @@ function CartContents({ auth, cart, onClose, onLogin, onRegister }) {
           Agregar productos al carrito no reserva stock. La disponibilidad se confirma al iniciar la
           compra.
         </p>
-        <button className="button button--dark" onClick={onClose}>
-          Seguir eligiendo <Icon name="arrow" />
+        <button
+          className="button button--dark"
+          onClick={onCheckout}
+          disabled={!cart.ready || !cart.data.puede_comprar}
+        >
+          Continuar con la compra <Icon name="arrow" />
+        </button>
+        <button className="text-button" onClick={onClose}>
+          Seguir eligiendo
         </button>
       </section>
     </>
   )
 }
 
-export function CartDialog({ auth, cart, onClose, onLogin, onRegister }) {
+export function CartDialog({
+  auth,
+  cart,
+  onClose,
+  onLogin,
+  onRegister,
+  onCheckout,
+  purchasePending,
+}) {
   const dialogRef = useRef(null)
   useEffect(() => {
     const dialog = dialogRef.current
@@ -218,6 +244,8 @@ export function CartDialog({ auth, cart, onClose, onLogin, onRegister }) {
       </header>
       <div className="cart-dialog-body">
         <CartContents
+          onCheckout={onCheckout}
+          purchasePending={purchasePending}
           auth={auth}
           cart={cart}
           onClose={onClose}

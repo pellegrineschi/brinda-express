@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BeverageArt } from './components/BeverageArt.jsx'
 import { Icon } from './components/Icon.jsx'
 import { ProductCard } from './components/ProductCard.jsx'
@@ -6,6 +6,8 @@ import { ProductDetail } from './components/ProductDetail.jsx'
 import { useApi } from './hooks/useApi.js'
 import { useAuth } from './hooks/useAuth.js'
 import { useCart } from './hooks/useCart.js'
+import { useCheckout } from './hooks/useCheckout.js'
+import { CheckoutDialog } from './components/CheckoutDialog.jsx'
 import { CartButton } from './components/CartButton.jsx'
 import { CartDialog } from './components/CartDialog.jsx'
 import { CartFeedback } from './components/CartFeedback.jsx'
@@ -15,12 +17,16 @@ import { PAGE_SIZE, productsPath } from './services/api.js'
 import './App.css'
 import './auth.css'
 import './cart.css'
+import './checkout.css'
 
 const initialFilters = { buscar: '', categoria: '', alcohol: '', pagina: 0 }
 
 function App() {
   const auth = useAuth()
-  const cart = useCart(auth)
+  const baseCart = useCart(auth)
+  const checkout = useCheckout(auth)
+  const cart = { ...baseCart, ready: baseCart.ready && !checkout.blocksCart }
+  const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const [authMode, setAuthMode] = useState(null)
   const [filters, setFilters] = useState(initialFilters)
@@ -32,13 +38,36 @@ function App() {
   const hasNextPage = (products.data?.length ?? 0) > PAGE_SIZE
   const hasFilters = Boolean(filters.buscar || filters.categoria || filters.alcohol)
 
+  const { refresh: refreshCart } = baseCart
+  const { retry: refreshProducts } = products
+  useEffect(() => {
+    if (checkout.changes > 0) {
+      refreshCart()
+      refreshProducts()
+    }
+  }, [checkout.changes, refreshCart, refreshProducts])
+
+  function openCheckout() {
+    setSelectedId(null)
+    setAuthMode(null)
+    setCartOpen(false)
+    setCheckoutOpen(true)
+    if (checkout.orderId) checkout.refresh()
+    else if (!checkout.attempt) {
+      checkout.reset()
+      baseCart.refresh()
+    }
+  }
+
   function openAuth(mode) {
+    setCheckoutOpen(false)
     setSelectedId(null)
     setCartOpen(false)
     setAuthMode(mode)
   }
 
   function openCart() {
+    setCheckoutOpen(false)
     setSelectedId(null)
     setAuthMode(null)
     setCartOpen(true)
@@ -101,6 +130,18 @@ function App() {
               <Icon name="close" />
             </button>
           </div>
+        </div>
+      )}
+      {checkout.hasPurchase && auth.user?.rol === 'cliente' && (
+        <div className="container purchase-strip">
+          <p>
+            {checkout.blocksCart
+              ? 'Tenés una compra en curso.'
+              : 'Tu última compra está disponible.'}
+          </p>
+          <button id="resume-purchase" className="text-button" onClick={openCheckout}>
+            {checkout.blocksCart ? 'Continuar compra' : 'Ver última compra'}
+          </button>
         </div>
       )}
       <main id="inicio">
@@ -331,13 +372,28 @@ function App() {
           </p>
         </div>
       </footer>
-      {!cartOpen && selectedId === null && authMode === null && cart.notice && (
+      {!cartOpen && !checkoutOpen && selectedId === null && authMode === null && cart.notice && (
         <div className="cart-toast">
           <CartFeedback cart={cart} onOpen={openCart} />
         </div>
       )}
+      {checkoutOpen && (
+        <CheckoutDialog
+          auth={auth}
+          cart={cart}
+          checkout={checkout}
+          onClose={() => setCheckoutOpen(false)}
+          onBack={openCart}
+          onLogin={() => openAuth('login')}
+        />
+      )}
       {cartOpen && (
         <CartDialog
+          purchasePending={checkout.blocksCart}
+          onCheckout={() => {
+            if (!checkout.blocksCart) checkout.reset()
+            openCheckout()
+          }}
           auth={auth}
           cart={cart}
           onClose={() => setCartOpen(false)}

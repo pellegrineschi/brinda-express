@@ -205,3 +205,38 @@ Registro, ingreso y cierre implementados en la interfaz; cambios locales pendien
 ### Estado y próximo paso
 
 Carrito implementado en la interfaz; estos cambios siguen locales, pendientes de commit y push. Sigue la confirmación de compra con entrega y pago simulado; luego pedidos y administración. El repaso del backend y Postman continúa aplazado.
+
+
+## Compra, entrega y pago simulado en la web — 28 de noviembre de 2026
+
+### Trabajo realizado
+
+- Confirmada la publicación previa del carrito con `f0ad64a` antes de iniciar esta etapa.
+- Conectado el carrito con el formulario de dirección y entrega inmediata o programada. Franjas y duración de reserva tomadas de la configuración del backend.
+- Agregadas validaciones de campos, fecha/franja futura en horario argentino y confirmación explícita para alcohol; el servidor conserva la comprobación definitiva de edad y stock.
+- Conectada la creación del pedido con reserva temporal, resumen histórico y cuenta regresiva sin extender el plazo al recargar.
+- Agregados pago simulado aprobado/rechazado, cancelación con confirmación y pantallas de resultado/vencimiento.
+- Agregada recuperación por cuenta y pestaña, con consulta del pedido al reingresar y separación entre usuarios.
+- Contempladas respuestas perdidas de creación/pago, doble envío, stock cambiado, errores de conexión, rol/sesión y almacenamiento corrupto o bloqueado.
+- Mejorados el foco entre pasos y la ubicación del importe junto a los botones de pago en celular. Actualizados README y guía de repaso.
+
+### Decisiones
+
+- Una clave de idempotencia por compra; ante un resultado incierto se reutiliza esa clave y no se crea otra automáticamente.
+- La dirección y clave se guardan temporalmente por cuenta en sessionStorage antes de enviar. Al conocer el pedido, se conserva solo su número y el ID de usuario. No se duplica el token ni se guardan tarjetas.
+- Cerrar el diálogo no cancela ni reinicia la reserva. Mientras una compra está pendiente o debe recuperarse, la interfaz pide resolverla antes de armar otra.
+- Tras perder la respuesta de un pago/cancelación se consulta el estado antes de permitir otra operación.
+- El pago sigue siendo simulado. El backend, esquema de datos, reglas de negocio y dependencias no necesitaron cambios.
+
+### Verificación
+
+- 81 casos unitarios del frontend correctos: 28 de sesión, 23 de carrito y 30 nuevos de compra.
+- 15 escenarios de compra en Chrome correctos: dirección, entrega programada, stock/reserva, pago aprobado/rechazado, cancelación, vencimiento, idempotencia, recuperación, alcohol, cuentas, errores y celular.
+- Nuevamente correctos los 17 escenarios de catálogo, 17 de sesión y 17 de carrito.
+- Compilación y ESLint correctos. Capturas de escritorio/celular inspeccionadas.
+- Todas las escrituras se hicieron en esquemas temporales de `brinda_express_test`, eliminados al finalizar. La base de trabajo no recibió cambios de estas pruebas.
+- La suite unitaria queda en el repositorio; los recorridos de navegador se ejecutaron con herramientas temporales.
+
+### Estado y próximo paso
+
+Compra con entrega, reserva y pago simulado implementada en la interfaz. Estos cambios están locales, pendientes de commit y push. Sigue el historial y seguimiento de pedidos del cliente, luego administración. El repaso del backend y Postman continúa aplazado.
